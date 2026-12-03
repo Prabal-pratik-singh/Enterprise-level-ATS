@@ -33,21 +33,29 @@ public class SkillTaxonomy {
     private final Map<String, Integer> releaseYears = new HashMap<>();    // canonical name -> first year it existed
 
     public SkillTaxonomy(ObjectMapper mapper) {
-        try (InputStream in = getClass().getResourceAsStream("/taxonomy/skills.json")) {
-            List<Entry> entries = mapper.readValue(in, new TypeReference<List<Entry>>() {
-            });
-            for (Entry entry : entries) {
-                // The canonical name is also a valid spelling of itself
-                aliasToCanonical.put(normalize(entry.name()), entry.name());
-                if (entry.aliases() != null) {
-                    for (String alias : entry.aliases()) {
-                        aliasToCanonical.put(normalize(alias), entry.name());
-                    }
-                }
-                if (entry.firstReleaseYear() != null) {
-                    releaseYears.put(entry.name(), entry.firstReleaseYear());
+        this(load(mapper));
+    }
+
+    /** Builds the lookup from a list of entries (the real file, or a small list in a test). */
+    SkillTaxonomy(List<Entry> entries) {
+        for (Entry entry : entries) {
+            // The canonical name is also a valid spelling of itself
+            register(entry.name(), entry.name());
+            if (entry.aliases() != null) {
+                for (String alias : entry.aliases()) {
+                    register(alias, entry.name());
                 }
             }
+            if (entry.firstReleaseYear() != null) {
+                releaseYears.put(entry.name(), entry.firstReleaseYear());
+            }
+        }
+    }
+
+    private static List<Entry> load(ObjectMapper mapper) {
+        try (InputStream in = SkillTaxonomy.class.getResourceAsStream("/taxonomy/skills.json")) {
+            return mapper.readValue(in, new TypeReference<List<Entry>>() {
+            });
         } catch (Exception e) {
             throw new IllegalStateException("failed to load skills taxonomy", e);
         }
@@ -72,10 +80,26 @@ public class SkillTaxonomy {
     }
 
     /**
+     * Two different skills must never share a spelling — that silently made "C++" read as "C#".
+     * Refusing to start is better than scoring people on the wrong skill.
+     */
+    private void register(String spelling, String canonical) {
+        String previous = aliasToCanonical.put(normalize(spelling), canonical);
+        if (previous != null && !previous.equals(canonical)) {
+            throw new IllegalStateException("skill spelling \"" + spelling + "\" is claimed by both "
+                    + previous + " and " + canonical);
+        }
+    }
+
+    /**
      * Collapse spelling differences: lowercase + drop everything that isn't a
      * letter or digit. "Node.JS", "node js" and "NodeJS" all become "nodejs".
+     * "+" and "#" are spelled out first, so "C++" (cplusplus), "C#" (csharp) and "C" stay apart.
      */
     static String normalize(String raw) {
-        return raw.toLowerCase().replaceAll("[^a-z0-9]", "");
+        return raw.toLowerCase()
+                .replace("+", "plus")
+                .replace("#", "sharp")
+                .replaceAll("[^a-z0-9]", "");
     }
 }

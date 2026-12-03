@@ -22,6 +22,28 @@ class SkillTaxonomyTest {
     }
 
     @Test
+    void cCppAndCSharpAreThreeDifferentSkills() {
+        // the bug: stripping every symbol turned "C++" and "C#" into "c", and the last one loaded won
+        assertThat(taxonomy.canonical("C")).contains("c");
+        assertThat(taxonomy.canonical("C++")).contains("c++");
+        assertThat(taxonomy.canonical("cpp")).contains("c++");
+        assertThat(taxonomy.canonical("C#")).contains("c#");
+        assertThat(taxonomy.canonical("c sharp")).contains("c#");
+        assertThat(taxonomy.canonical("Angular 2+")).contains("angular");
+    }
+
+    @Test
+    void twoSkillsClaimingOneSpellingStopTheStart() throws Exception {
+        var mapper = new ObjectMapper();
+        var clash = mapper.readValue("""
+                [{"name": "c++", "aliases": []}, {"name": "c#", "aliases": ["c++"]}]""",
+                new com.fasterxml.jackson.core.type.TypeReference<java.util.List<SkillTaxonomy.Entry>>() { });
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new SkillTaxonomy(clash))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("claimed by both c++ and c#");
+    }
+
+    @Test
     void canonicalNamesMapToThemselves() {
         assertThat(taxonomy.canonical("java")).contains("java");
         assertThat(taxonomy.canonical("kafka")).contains("kafka");
