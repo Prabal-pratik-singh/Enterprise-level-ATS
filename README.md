@@ -302,3 +302,10 @@ nothing is scored two different ways. Built one phase at a time; status in
   asked), *Not yet* (under half the experience asked — the engine's knock-out). Each job also
   shows the engine's reasons and whether the candidate already applied.
 - Jobs have a **location** and an **OPEN / CLOSED status**; 9 more demo jobs are seeded (one closed).
+- **One-click apply.** `POST /api/candidate/jobs/{id}/apply` turns the profile resume into a normal
+  application: MinIO copies the file, then the same code as a form application runs, so the pipeline
+  cannot tell the difference. The e-mail must be verified; applying twice answers 409, even for two
+  clicks at the same moment. Recruiters score the resume file, not the candidate's own edits.
+- **Application tracker.** Each application's timeline — Applied → Resume received → Resume read →
+  In review, or Not selected — updates live on the candidate's open page. Fraud and duplicate checks,
+  the AI rerank and shortlists never show.
