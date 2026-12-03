@@ -309,3 +309,5 @@ nothing is scored two different ways. Built one phase at a time; status in
 - **Application tracker.** Each application's timeline — Applied → Resume received → Resume read →
   In review, or Not selected — updates live on the candidate's open page. Fraud and duplicate checks,
   the AI rerank and shortlists never show.
+- **In the portal:** a Jobs page (match badge, eligibility, missing skills, "why this match", filters, Apply)
+  and My applications (each timeline, updating on its own). Works at phone width.
