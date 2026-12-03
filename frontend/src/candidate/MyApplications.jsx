@@ -21,6 +21,7 @@ export default function MyApplications({ user }) {
   const [error, setError] = useState(null)
   const [openId, setOpenId] = useState(null)    // the expanded one; the newest at first
   const [timelines, setTimelines] = useState({}) // applicationId → steps
+  const [feedback, setFeedback] = useState({})   // applicationId → "why not selected" (only for those)
 
   const loadTimeline = useCallback((id) => {
     api.applicationTimeline(id).then((steps) => setTimelines((all) => ({ ...all, [id]: steps }))).catch(() => {})
@@ -65,6 +66,15 @@ export default function MyApplications({ user }) {
     return () => clearInterval(timer)
   }, [movingId, loadList, loadTimeline])
 
+  // "Why not selected": asked for when a not-selected application is open (also when it turns so live);
+  // the API answers available:false unless the job shares feedback
+  const openApp = apps?.find((app) => app.applicationId === openId)
+  useEffect(() => {
+    if (openApp?.status !== 'NOT_SELECTED') return
+    const id = openApp.applicationId
+    api.applicationFeedback(id).then((f) => setFeedback((all) => ({ ...all, [id]: f }))).catch(() => {})
+  }, [openApp?.applicationId, openApp?.status])
+
   const toggle = (id) => {
     setOpenId(openId === id ? null : id)
     if (openId !== id) loadTimeline(id)
@@ -102,9 +112,60 @@ export default function MyApplications({ user }) {
                   <ChevronDown size={16} className={`text-dim transition ${open ? 'rotate-180' : ''}`} />
                 </button>
                 {open && <Timeline steps={timelines[app.applicationId]} />}
+                {open && app.status === 'NOT_SELECTED' && <WhyNotSelected feedback={feedback[app.applicationId]} />}
               </li>
             )
           })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// The matcher's six parts, in the words a candidate would use
+const PARTS = {
+  skill_match: 'Skills',
+  experience_fit: 'Experience',
+  project_relevance: 'Projects',
+  education: 'Education',
+  certifications: 'Certifications',
+  resume_quality: 'Resume quality',
+}
+
+/** Shown only when the employer shares feedback; otherwise the neutral "Not selected" chip is all there is. */
+function WhyNotSelected({ feedback }) {
+  if (!feedback?.available) return null
+  const otherReasons = feedback.reasons.filter((reason) => !reason.startsWith('MISSING'))
+  return (
+    <div data-testid="feedback" className="mt-4 space-y-3 border-t border-white/10 pt-3 text-sm">
+      <div>
+        <h3 className="font-medium">Why not selected</h3>
+        <p className="text-xs text-dim">This employer shares how your resume matched the job — each part out of 100%.</p>
+      </div>
+      <ul className="space-y-1.5">
+        {Object.entries(feedback.breakdown).map(([part, value]) => (
+          <li key={part} className="grid grid-cols-[7.5rem_1fr_3rem] items-center gap-2 text-xs">
+            <span className="text-dim">{PARTS[part] || part}</span>
+            <span className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <span className="block h-full rounded-full bg-cyan/70" style={{ width: `${Math.round(value * 100)}%` }} />
+            </span>
+            <span className="text-right tabular-nums">{Math.round(value * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+      {feedback.missingMustHaves.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-dim">Missing must-haves:</span>
+          {feedback.missingMustHaves.map((skill) => (
+            <span key={skill} className="rounded-md bg-rose-400/10 px-1.5 py-0.5 text-rose-300 ring-1 ring-rose-400/20">{skill}</span>
+          ))}
+        </div>
+      )}
+      {otherReasons.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 text-xs">
+          {otherReasons.map((reason, i) => (
+            <li key={`${i}-${reason}`} className="rounded-lg bg-white/5 px-2 py-0.5 text-dim ring-1 ring-white/10">{reason}</li>
+          ))}
         </ul>
       )}
     </div>

@@ -45,6 +45,9 @@ export const api = {
     request(`/api/applications/${applicationId}/resume/complete`, { method: 'POST', body: JSON.stringify({ key }) }),
   skills: () => request('/api/skills'),
   createJob: (job) => request('/api/jobs', { method: 'POST', body: JSON.stringify(job) }),
+  // Part 2 C5: may candidates who were not selected for this job see why?
+  setShareFeedback: (jobId, on) => request(`/api/jobs/${jobId}/share-feedback`,
+    { method: 'PUT', body: JSON.stringify({ shareFeedback: on }) }),
   reviewQueue: (jobId) => request(`/api/review-queue${jobId ? `?jobId=${jobId}` : ''}`),
   // verdict: 'CLEAR' (false alarm — penalty lifted) | 'CONFIRM' (fraud — rejected)
   fraudReview: (applicationId, verdict, reason) =>
@@ -84,6 +87,7 @@ export const api = {
   },
   applyToJob: (jobId) => requestExplained(`/api/candidate/jobs/${jobId}/apply`, { method: 'POST' }),
   applicationTimeline: (applicationId) => requestExplained(`/api/candidate/applications/${applicationId}/timeline`),
+  applicationFeedback: (applicationId) => requestExplained(`/api/candidate/applications/${applicationId}/feedback`),
 }
 
 // Like request(), but a failure carries the server's own sentence ("start_date must not be after

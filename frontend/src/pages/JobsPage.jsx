@@ -51,6 +51,7 @@ export default function JobsPage() {
               )}
             </div>
             <p className="mt-2 line-clamp-2 text-sm text-dim">{job.description}</p>
+            <FeedbackSwitch job={job} onChange={(updated) => setJobs((list) => list.map((j) => (j.id === updated.id ? updated : j)))} />
             <div className="mt-3 flex items-center justify-between">
               <p className="text-sm font-medium text-cyan">{job.applicants} applicant(s) →</p>
               {/* a Link inside a Link is invalid HTML, so this one navigates by hand */}
@@ -72,5 +73,41 @@ export default function JobsPage() {
                      }} />
       )}
     </div>
+  )
+}
+
+/**
+ * Part 2 C5: when on, candidates who are not selected for this job see their score breakdown and
+ * missing must-haves; when off (the default) they only see "Not selected". The card is a link, so
+ * this control handles its own click (a button inside a link is invalid HTML).
+ */
+function FeedbackSwitch({ job, onChange }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const toggle = async (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      onChange(await api.setShareFeedback(job.id, !job.shareFeedback))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <span role="switch" aria-checked={job.shareFeedback} tabIndex={0} onClick={toggle}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggle(e) }}
+          title="When on, candidates who are not selected see their score breakdown and missing must-haves"
+          className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-xs text-dim hover:text-ink">
+      <span className={`relative h-4 w-7 shrink-0 rounded-full transition ${job.shareFeedback ? 'bg-cyan/70' : 'bg-white/15'} ${busy ? 'opacity-50' : ''}`}>
+        <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${job.shareFeedback ? 'left-3.5' : 'left-0.5'}`} />
+      </span>
+      Tell rejected candidates why
+      {error && <span className="text-rose-400">— {error}</span>}
+    </span>
   )
 }
