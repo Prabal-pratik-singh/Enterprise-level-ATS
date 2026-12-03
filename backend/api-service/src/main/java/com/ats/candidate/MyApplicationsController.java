@@ -1,6 +1,7 @@
 package com.ats.candidate;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,12 @@ import com.ats.domain.Candidate;
 import com.ats.domain.CandidateRepository;
 import com.ats.domain.Job;
 import com.ats.domain.JobRepository;
+import com.ats.domain.Score;
+import com.ats.domain.ScoreRepository;
+import com.ats.scoring.ScoringEngine;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -40,6 +47,15 @@ public class MyApplicationsController {
 
     /** One line of the tracker: {"step": "Resume read", "at": "2026-12-04T..."}. */
     public record Step(String step, Instant at) {
+    }
+
+    /**
+     * "Why not selected": the matcher's six components (each 0..1), the must-haves the resume lacked and the
+     * matcher's reasons. Never the fraud score or penalty, the AI-rerank adjustment or the final score.
+     */
+    public record Feedback(boolean available, Map<String, Double> breakdown, List<String> missingMustHaves,
+                           List<String> reasons) {
+        static final Feedback NONE = new Feedback(false, Map.of(), List.of(), List.of());
     }
 
     /**
@@ -76,13 +92,18 @@ public class MyApplicationsController {
     private final CandidateRepository candidates;
     private final JobRepository jobs;
     private final ApplicationEventRepository events;
+    private final ScoreRepository scores;
+    private final ObjectMapper mapper;
 
     public MyApplicationsController(ApplicationRepository applications, CandidateRepository candidates,
-                                    JobRepository jobs, ApplicationEventRepository events) {
+                                    JobRepository jobs, ApplicationEventRepository events, ScoreRepository scores,
+                                    ObjectMapper mapper) {
         this.applications = applications;
         this.candidates = candidates;
         this.jobs = jobs;
         this.events = events;
+        this.scores = scores;
+        this.mapper = mapper;
     }
 
     @GetMapping
@@ -129,6 +150,47 @@ public class MyApplicationsController {
             steps.putIfAbsent(outcome, app.getUpdatedAt());   // updatedAt = when the status last changed
         }
         return steps.entrySet().stream().map(step -> new Step(step.getKey(), step.getValue())).toList();
+    }
+
+    /**
+     * "Why not selected" (C5) — only when the application was not selected AND its job shares feedback
+     * (a recruiter's switch, off by default). Every other case gets the same neutral answer, so the answer
+     * never says why there is none. A confirmed fraud gets it too: feedback would show what hidden text bought.
+     */
+    @GetMapping("/{applicationId}/feedback")
+    public Feedback feedback(@PathVariable UUID applicationId, @AuthenticationPrincipal Jwt token) {
+        Application app = ownedByCaller(applicationId, token);
+        boolean jobShares = jobs.findById(app.getJobId()).map(Job::sharesFeedback).orElse(false);
+        boolean notSelected = forCandidate(app.getStatus()) == CandidateFacingStatus.NOT_SELECTED;
+        boolean fraud = events.existsByApplicationIdAndEventType(app.getId(), "FRAUD_CONFIRMED");
+        if (!jobShares || !notSelected || fraud) {
+            return Feedback.NONE;
+        }
+        return scores.findByApplicationId(app.getId()).map(this::feedbackOf).orElse(Feedback.NONE);
+    }
+
+    /** Only the matcher's half of the score row: its components and its evidence. */
+    private Feedback feedbackOf(Score score) {
+        Map<String, Double> breakdown = new LinkedHashMap<>();
+        read(score.getComponents()).properties().forEach(c -> breakdown.put(c.getKey(), c.getValue().asDouble()));
+        List<String> missing = new ArrayList<>();
+        List<String> reasons = new ArrayList<>();
+        for (JsonNode item : read(score.getEvidence())) {
+            String text = item.path("text").asText("");
+            reasons.add(text);
+            if (text.startsWith(ScoringEngine.MISSING_MUST_HAVE)) {
+                missing.add(text.substring(ScoringEngine.MISSING_MUST_HAVE.length()));
+            }
+        }
+        return new Feedback(true, breakdown, missing, reasons);
+    }
+
+    private JsonNode read(String json) {
+        try {
+            return mapper.readTree(json);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("stored score JSON is unreadable", e);
+        }
     }
 
     /** 404 when it does not exist; 403 when it is unclaimed (null owner) or someone else's. */

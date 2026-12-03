@@ -35,6 +35,9 @@ public class Job {
 
     private String location;   // e.g. "Bengaluru", "Remote" (V14); optional
 
+    @Column(name = "share_feedback", nullable = false)
+    private boolean shareFeedback;   // V16: candidates who were not selected may see why — off by default
+
     /** A recruiter-created job. requirements = the JSON the matcher reads (must_have, nice_to_have, ...). */
     public Job(String title, String description, String requirementsJson) {
         this(title, description, requirementsJson, null);
@@ -60,6 +63,15 @@ public class Job {
 
     public String getLocation() {
         return location;
+    }
+
+    public boolean sharesFeedback() {
+        return shareFeedback;
+    }
+
+    /** The recruiter's switch: candidates who were not selected see the matcher's breakdown, or only "Not selected". */
+    public void shareFeedback(boolean on) {
+        this.shareFeedback = on;
     }
 
     protected Job() {

@@ -3,6 +3,7 @@ package com.ats.auth;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import com.ats.api.CandidateController;
 import com.ats.api.CandidateQueryService;
@@ -31,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -84,6 +86,17 @@ class SecurityRulesTest {
     void aCandidateCannotCallRecruiterEndpoints() throws Exception {
         mvc.perform(get("/api/jobs").header("Authorization", bearer(asha)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void onlyARecruiterCanSwitchAJobsFeedback() throws Exception {
+        String body = "{\"shareFeedback\":true}";
+        mvc.perform(put("/api/jobs/" + UUID.randomUUID() + "/share-feedback").header("Authorization", bearer(asha))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/jobs/" + UUID.randomUUID() + "/share-feedback").header("Authorization", bearer(recruiter))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());   // allowed in — the stand-in repository simply has no such job
     }
 
     @Test

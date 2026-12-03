@@ -27,6 +27,9 @@ public class ScoringEngine {
     private static final double CAP_PER_MISSING_MUST = 0.25;
     private static final double CAP_FLOOR = 0.2;
 
+    /** How a missing must-have reads in the evidence — the candidate's feedback lists them by this prefix. */
+    public static final String MISSING_MUST_HAVE = "MISSING must-have: ";
+
     public ScoreCard score(JsonNode profile, JobRequirements job, YearMonth now) {
         Map<String, Double> components = new LinkedHashMap<>();
         List<Evidence> evidence = new ArrayList<>();
@@ -57,7 +60,7 @@ public class ScoringEngine {
                 evidence.add(new Evidence("skill", "matched must-have: " + must
                         + (recency >= 0.9 ? " (recent)" : recency >= 0.6 ? " (older experience)" : " (listed only)"), true));
             } else {
-                evidence.add(new Evidence("skill", "MISSING must-have: " + must, false));
+                evidence.add(new Evidence("skill", MISSING_MUST_HAVE + must, false));
             }
         }
         int matchedNice = 0;

@@ -2,7 +2,11 @@ package com.ats.api;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
+import com.ats.domain.Job;
+import com.ats.domain.JobRepository;
 import com.ats.taxonomy.SkillTaxonomy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -10,6 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** The create-job rules — pure logic, no database (the repository is never touched here). */
 class JobControllerTest {
@@ -61,6 +67,24 @@ class JobControllerTest {
         assertThatThrownBy(() -> controller.create(new JobController.CreateJobRequest(
                 "  ", null, List.of("java"), null, null, null, null)))
                 .hasMessageContaining("title is required");
+    }
+
+    @Test
+    void theFeedbackSwitchIsStoredOnTheJob() {
+        JobRepository jobs = mock(JobRepository.class);
+        JobController withRepository = new JobController(jobs, mock(CandidateQueryService.class),
+                new SkillTaxonomy(mapper), mapper);
+        Job android = new Job("Android Developer", null, "{\"must_have\":[\"kotlin\"]}", "Remote");
+        when(jobs.findById(android.getId())).thenReturn(Optional.of(android));
+        assertThat(android.sharesFeedback()).isFalse();   // off until a recruiter says so
+
+        assertThat(withRepository.shareFeedback(android.getId(), new JobController.ShareFeedbackRequest(true))
+                .shareFeedback()).isTrue();
+        assertThat(android.sharesFeedback()).isTrue();
+        assertThat(withRepository.shareFeedback(android.getId(), new JobController.ShareFeedbackRequest(false))
+                .shareFeedback()).isFalse();
+        assertThatThrownBy(() -> withRepository.shareFeedback(UUID.randomUUID(), new JobController.ShareFeedbackRequest(true)))
+                .hasMessageContaining("job not found");
     }
 
     @Test

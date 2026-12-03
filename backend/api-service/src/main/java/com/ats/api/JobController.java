@@ -16,7 +16,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -29,7 +31,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class JobController {
 
     public record JobSummary(UUID id, String title, String description,
-                             boolean fresherFriendly, long applicants) {
+                             boolean fresherFriendly, long applicants, boolean shareFeedback) {
+    }
+
+    public record ShareFeedbackRequest(Boolean shareFeedback) {
     }
 
     public record CreateJobRequest(String title, String description, List<String> mustHave,
@@ -56,10 +61,26 @@ public class JobController {
     @GetMapping
     public List<JobSummary> list() {
         return jobs.findAll().stream()
-                .map(job -> new JobSummary(
-                        job.getId(), job.getTitle(), job.getDescription(),
-                        fresherFlag(job), candidates.countForJob(job.getId())))
+                .map(this::summaryOf)
                 .toList();
+    }
+
+    /**
+     * The recruiter's switch for one job (C5): on — candidates who were not selected see the matcher's
+     * breakdown and their missing must-haves; off (the default) — only a neutral "Not selected".
+     */
+    @PutMapping("/{jobId}/share-feedback")
+    @Transactional
+    public JobSummary shareFeedback(@PathVariable UUID jobId, @RequestBody ShareFeedbackRequest req) {
+        Job job = jobs.findById(jobId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "job not found: " + jobId));
+        job.shareFeedback(Boolean.TRUE.equals(req.shareFeedback()));   // managed entity: saved at commit
+        return summaryOf(job);
+    }
+
+    private JobSummary summaryOf(Job job) {
+        return new JobSummary(job.getId(), job.getTitle(), job.getDescription(), fresherFlag(job),
+                candidates.countForJob(job.getId()), job.sharesFeedback());
     }
 
     /**
@@ -80,8 +101,8 @@ public class JobController {
 
         Job job = jobs.save(new Job(title, blankToNull(req.description()), requirements.toString(),
                 blankToNull(req.location())));
-        return new CreatedJob(new JobSummary(job.getId(), job.getTitle(), job.getDescription(), fresher, 0),
-                unknown.stream().distinct().toList());
+        return new CreatedJob(new JobSummary(job.getId(), job.getTitle(), job.getDescription(), fresher, 0,
+                job.sharesFeedback()), unknown.stream().distinct().toList());
     }
 
     /** The requirements JSON exactly as the matcher's JobRequirements.parse reads it. */

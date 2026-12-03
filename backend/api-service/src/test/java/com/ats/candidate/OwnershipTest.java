@@ -19,6 +19,7 @@ import com.ats.domain.Candidate;
 import com.ats.domain.CandidateRepository;
 import com.ats.domain.Job;
 import com.ats.domain.JobRepository;
+import com.ats.domain.ScoreRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -63,6 +64,8 @@ class OwnershipTest {
     private RefreshTokenRepository refreshTokens;
     @MockitoBean
     private ApplicationEventRepository events;
+    @MockitoBean
+    private ScoreRepository scores;
 
     private final UserAccount asha = new UserAccount("asha@test.dev", "hash", Role.CANDIDATE);
     private final UserAccount ravi = new UserAccount("ravi@test.dev", "hash", Role.CANDIDATE);
