@@ -18,7 +18,7 @@ class JobControllerTest {
     private final JobController controller = new JobController(null, null, new SkillTaxonomy(mapper), mapper);
 
     private JobController.CreateJobRequest req(List<String> must, List<String> nice, Integer minExp) {
-        return new JobController.CreateJobRequest("DevOps Engineer", "Own our platform", must, nice, minExp, false);
+        return new JobController.CreateJobRequest("DevOps Engineer", "Own our platform", must, nice, minExp, false, null);
     }
 
     @Test
@@ -59,7 +59,7 @@ class JobControllerTest {
         assertThatThrownBy(() -> controller.requirementsFor(req(List.of("java"), List.of(), 601), new ArrayList<>()))
                 .hasMessageContaining("between 0 and 600");
         assertThatThrownBy(() -> controller.create(new JobController.CreateJobRequest(
-                "  ", null, List.of("java"), null, null, null)))
+                "  ", null, List.of("java"), null, null, null, null)))
                 .hasMessageContaining("title is required");
     }
 

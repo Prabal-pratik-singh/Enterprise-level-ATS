@@ -33,7 +33,8 @@ public class JobController {
     }
 
     public record CreateJobRequest(String title, String description, List<String> mustHave,
-                                   List<String> niceToHave, Integer minExpMonths, Boolean fresherFriendly) {
+                                   List<String> niceToHave, Integer minExpMonths, Boolean fresherFriendly,
+                                   String location) {   // optional, e.g. "Bengaluru", "Remote"
     }
 
     public record CreatedJob(JobSummary job, List<String> unknownSkills) {
@@ -77,7 +78,8 @@ public class JobController {
         ObjectNode requirements = requirementsFor(req, unknown);
         boolean fresher = requirements.path("fresher_friendly").asBoolean();
 
-        Job job = jobs.save(new Job(title, blankToNull(req.description()), requirements.toString()));
+        Job job = jobs.save(new Job(title, blankToNull(req.description()), requirements.toString(),
+                blankToNull(req.location())));
         return new CreatedJob(new JobSummary(job.getId(), job.getTitle(), job.getDescription(), fresher, 0),
                 unknown.stream().distinct().toList());
     }

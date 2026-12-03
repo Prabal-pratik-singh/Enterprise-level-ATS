@@ -30,13 +30,36 @@ public class Job {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(nullable = false)
+    private String status;     // OPEN | CLOSED (V14) — candidates only ever see OPEN jobs
+
+    private String location;   // e.g. "Bengaluru", "Remote" (V14); optional
+
     /** A recruiter-created job. requirements = the JSON the matcher reads (must_have, nice_to_have, ...). */
     public Job(String title, String description, String requirementsJson) {
+        this(title, description, requirementsJson, null);
+    }
+
+    public Job(String title, String description, String requirementsJson, String location) {
         this.id = UUID.randomUUID();
         this.title = title;
         this.description = description;
         this.requirements = requirementsJson;
+        this.location = location;
+        this.status = "OPEN";   // JPA writes every column on insert — never leave it null
         this.createdAt = Instant.now();
+    }
+
+    public boolean isOpen() {
+        return "OPEN".equals(status);
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public String getLocation() {
+        return location;
     }
 
     protected Job() {

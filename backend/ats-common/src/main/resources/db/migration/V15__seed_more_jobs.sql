@@ -1,0 +1,42 @@
+-- Part 2 C5: enough jobs for a job board — 8 open roles across the usual tech families and one CLOSED
+-- role (candidates must never see it). Fixed UUIDs ...0101 onwards so demos can target them. Skill names
+-- are canonical taxonomy names, exactly as the job form and the matcher normalise them — except "owasp" and
+-- "burp suite": the taxonomy has no security skills yet, so (like any unknown skill the job form accepts)
+-- they match a resume that spells them the same way.
+INSERT INTO jobs (id, title, description, location, status, requirements) VALUES
+('00000000-0000-0000-0000-000000000101', 'Frontend Engineer (React)',
+ 'Build the candidate-facing web app: React, TypeScript and a design system.', 'Bengaluru', 'OPEN',
+ '{"must_have": ["react", "typescript", "javascript"], "nice_to_have": ["next.js", "tailwind", "jest", "graphql"],
+   "min_exp_months": 24, "fresher_friendly": false, "weights": "default"}'::jsonb),
+('00000000-0000-0000-0000-000000000102', 'Full-Stack Engineer (Node)',
+ 'APIs in Node/Express and screens in React, on MongoDB and Postgres.', 'Remote', 'OPEN',
+ '{"must_have": ["node.js", "express", "react"], "nice_to_have": ["typescript", "mongodb", "postgresql", "docker", "redis"],
+   "min_exp_months": 36, "fresher_friendly": false, "weights": "default"}'::jsonb),
+('00000000-0000-0000-0000-000000000103', 'Data Engineer',
+ 'Batch and streaming pipelines: Spark, Airflow, Kafka into the warehouse.', 'Hyderabad', 'OPEN',
+ '{"must_have": ["python", "sql", "spark"], "nice_to_have": ["airflow", "kafka", "dbt", "snowflake", "aws"],
+   "min_exp_months": 36, "fresher_friendly": false, "weights": "default"}'::jsonb),
+('00000000-0000-0000-0000-000000000104', 'Machine Learning Engineer',
+ 'Train, evaluate and ship models behind a FastAPI service.', 'Bengaluru', 'OPEN',
+ '{"must_have": ["python", "machine-learning", "pytorch"], "nice_to_have": ["scikit-learn", "pandas", "tensorflow", "fastapi", "docker"],
+   "min_exp_months": 24, "fresher_friendly": false, "weights": "default"}'::jsonb),
+('00000000-0000-0000-0000-000000000105', 'QA Automation Engineer',
+ 'Own end-to-end and API test automation in CI.', 'Pune', 'OPEN',
+ '{"must_have": ["selenium", "java"], "nice_to_have": ["cypress", "jest", "git", "docker"],
+   "min_exp_months": 12, "fresher_friendly": true, "weights": "default"}'::jsonb),
+('00000000-0000-0000-0000-000000000106', 'Android Developer',
+ 'Native Android in Kotlin for a consumer app.', 'Remote', 'OPEN',
+ '{"must_have": ["kotlin", "android"], "nice_to_have": ["java", "git", "graphql"],
+   "min_exp_months": 24, "fresher_friendly": false, "weights": "default"}'::jsonb),
+('00000000-0000-0000-0000-000000000107', 'Embedded Software Engineer (C/C++)',
+ 'Firmware and Linux drivers for IoT devices, in C and C++.', 'Chennai', 'OPEN',
+ '{"must_have": ["c", "c++", "linux"], "nice_to_have": ["python", "bash", "git"],
+   "min_exp_months": 24, "fresher_friendly": false, "weights": "default"}'::jsonb),
+('00000000-0000-0000-0000-000000000108', 'Application Security Engineer',
+ 'Threat modelling, secure code review and OAuth/OIDC hardening across Java and Python services.', 'Gurugram', 'OPEN',
+ '{"must_have": ["linux", "python", "oauth"], "nice_to_have": ["java", "aws", "docker", "kubernetes", "owasp", "burp suite"],
+   "min_exp_months": 36, "fresher_friendly": false, "weights": "default"}'::jsonb),
+('00000000-0000-0000-0000-000000000109', 'Python Backend Engineer (position filled)',
+ 'FastAPI services on Postgres. This position has been filled.', 'Remote', 'CLOSED',
+ '{"must_have": ["python", "fastapi", "postgresql"], "nice_to_have": ["docker", "redis", "aws"],
+   "min_exp_months": 24, "fresher_friendly": false, "weights": "default"}'::jsonb);

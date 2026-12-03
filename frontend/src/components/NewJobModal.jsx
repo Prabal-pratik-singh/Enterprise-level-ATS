@@ -49,6 +49,7 @@ export default function NewJobModal({ onClose, onCreated }) {
   const [known, setKnown] = useState([])
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [location, setLocation] = useState('')
   const [mustHave, setMustHave] = useState([])
   const [niceToHave, setNiceToHave] = useState([])
   const [minExp, setMinExp] = useState(24)
@@ -64,7 +65,7 @@ export default function NewJobModal({ onClose, onCreated }) {
     setError(null)
     try {
       const created = await api.createJob({
-        title, description, mustHave, niceToHave, minExpMonths: fresher ? 0 : minExp, fresherFriendly: fresher,
+        title, description, location, mustHave, niceToHave, minExpMonths: fresher ? 0 : minExp, fresherFriendly: fresher,
       })
       onCreated(created)
     } catch (err) {
@@ -88,6 +89,13 @@ export default function NewJobModal({ onClose, onCreated }) {
           <div className="mb-1 text-xs font-medium uppercase tracking-wider text-dim">Title</div>
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required autoFocus
                  placeholder="e.g. DevOps Engineer"
+                 className="w-full rounded-lg bg-white/5 px-3 py-2 text-sm ring-1 ring-white/10 outline-none focus:ring-violet/50" />
+        </label>
+
+        <label className="block">
+          <div className="mb-1 text-xs font-medium uppercase tracking-wider text-dim">Location <span className="normal-case tracking-normal text-dim/60">(optional)</span></div>
+          <input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={60}
+                 placeholder="e.g. Bengaluru or Remote — candidates can filter by it"
                  className="w-full rounded-lg bg-white/5 px-3 py-2 text-sm ring-1 ring-white/10 outline-none focus:ring-violet/50" />
         </label>
 
