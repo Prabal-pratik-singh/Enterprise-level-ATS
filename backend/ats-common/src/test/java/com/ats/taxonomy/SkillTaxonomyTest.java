@@ -44,6 +44,17 @@ class SkillTaxonomyTest {
     }
 
     @Test
+    void springCanCreateIt() {
+        // every service gets SkillTaxonomy from Spring; a second constructor once made that fail at startup
+        try (var context = new org.springframework.context.annotation.AnnotationConfigApplicationContext()) {
+            context.registerBean(ObjectMapper.class);
+            context.register(SkillTaxonomy.class);
+            context.refresh();
+            assertThat(context.getBean(SkillTaxonomy.class).canonical("C++")).contains("c++");
+        }
+    }
+
+    @Test
     void canonicalNamesMapToThemselves() {
         assertThat(taxonomy.canonical("java")).contains("java");
         assertThat(taxonomy.canonical("kafka")).contains("kafka");

@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,6 +33,7 @@ public class SkillTaxonomy {
     private final Map<String, String> aliasToCanonical = new HashMap<>(); // normalized spelling -> canonical name
     private final Map<String, Integer> releaseYears = new HashMap<>();    // canonical name -> first year it existed
 
+    @Autowired   // two constructors: tell Spring this is the one it uses (the other is for tests)
     public SkillTaxonomy(ObjectMapper mapper) {
         this(load(mapper));
     }
