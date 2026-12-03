@@ -292,7 +292,7 @@ nothing is scored two different ways. Built one phase at a time; status in
 - **Live status:** the "My Resume" page follows Uploaded → Read → Profile built → Searchable
   over SSE, per account, without polling.
 
-### C5 — Job board (in progress)
+### C5 — Job board
 - **Open jobs ranked by fit.** `GET /api/candidate/jobs?q=&location=&minMatch=` scores the
   candidate's profile — their own fixes included — against every open job with the **same
   scoring engine** as the recruiter's ranking (it now lives in `ats-common`), best match first.
@@ -311,3 +311,6 @@ nothing is scored two different ways. Built one phase at a time; status in
   the AI rerank and shortlists never show.
 - **In the portal:** a Jobs page (match badge, eligibility, missing skills, "why this match", filters, Apply)
   and My applications (each timeline, updating on its own). Works at phone width.
+- **"Why not selected" — only if the employer opts in.** A recruiter switch per job; when on, a candidate who
+  was not selected sees the matcher's breakdown and missing must-haves (never the fraud or AI-rerank side).
+  Switched off — or after a confirmed fraud — they see only "Not selected", with nothing hinting why.
