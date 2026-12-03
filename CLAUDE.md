@@ -31,7 +31,7 @@ test inside the Maven container. `MSYS_NO_PATHCONV=1` stops Git Bash from rewrit
 ## Architecture (10 lines)
 
 - `backend/` is a Maven reactor: `ats-common` (entities, topic catalog, event envelope, transactional
-  outbox + relay, Flyway migrations V1–V9, shared clients) + 8 Spring Boot services.
+  outbox + relay, Flyway migrations V1–V15, the scoring engine, shared clients) + 8 Spring Boot services.
 - Flow: api → `resume.uploaded` → parser → `resume.parsed` → extractor (LLM, or rules for load tests)
   → `resume.extracted` → fan-out to matcher, fraud, dedup and embedder in parallel.
 - matcher writes `match_score`, fraud writes `fraud_penalty`, the API rerank writes

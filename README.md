@@ -51,7 +51,8 @@ without a JWT secret; everything else has working defaults.
 
 **Event-driven microservices, one Maven module per service.** The backend is a
 multi-module reactor: `ats-common` (shared contracts library — domain entities,
-Kafka topic catalog, event envelope, transactional outbox, Flyway migrations)
+Kafka topic catalog, event envelope, transactional outbox, Flyway migrations, the
+scoring engine)
 plus one independently built and deployable Spring Boot service per pipeline
 stage, each with its own Docker image:
 
@@ -290,3 +291,14 @@ nothing is scored two different ways. Built one phase at a time; status in
   page, the search vector and the next phases.
 - **Live status:** the "My Resume" page follows Uploaded → Read → Profile built → Searchable
   over SSE, per account, without polling.
+
+### C5 — Job board (in progress)
+- **Open jobs ranked by fit.** `GET /api/candidate/jobs?q=&location=&minMatch=` scores the
+  candidate's profile — their own fixes included — against every open job with the **same
+  scoring engine** as the recruiter's ranking (it now lives in `ats-common`), best match first.
+  A closed job is never shown.
+- **Eligibility in plain words,** from the engine's own rules: *Eligible* (every must-have and
+  enough experience), *Partly* (a missing must-have, or between half and the full experience
+  asked), *Not yet* (under half the experience asked — the engine's knock-out). Each job also
+  shows the engine's reasons and whether the candidate already applied.
+- Jobs have a **location** and an **OPEN / CLOSED status**; 9 more demo jobs are seeded (one closed).
