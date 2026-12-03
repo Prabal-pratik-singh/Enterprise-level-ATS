@@ -12,9 +12,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * Open "My Resume" pages, grouped by ACCOUNT (the recruiter's SseHub groups by job). A page only ever
- * receives its own account's profile. Dead connections are dropped on failed sends; a heartbeat comment
- * every 25 s keeps proxies from closing idle streams.
+ * Open candidate pages, grouped by ACCOUNT (the recruiter's SseHub groups by job). A page only ever
+ * receives its own account's events: "profile" (the current profile) and "application" (one of its
+ * applications moved). Dead connections are dropped on failed sends; a heartbeat comment every 25 s
+ * keeps proxies from closing idle streams.
  */
 @Component
 public class ProfileSseHub {
@@ -35,13 +36,23 @@ public class ProfileSseHub {
         return !emittersByUser.getOrDefault(userId, List.of()).isEmpty();
     }
 
+    /** Is any candidate page open at all? Lets a busy listener skip its database lookups when none is. */
+    public boolean anyoneWatching() {
+        return emittersByUser.values().stream().anyMatch(list -> !list.isEmpty());
+    }
+
     /** Sends the account's current profile to its open pages; returns how many got it. */
     public int push(UUID userId, Object profileView) {
+        return push(userId, "profile", profileView);
+    }
+
+    /** Sends one named event ("profile", "application") to the account's open pages; returns how many got it. */
+    public int push(UUID userId, String eventName, Object data) {
         int sent = 0;
         List<SseEmitter> list = emittersByUser.getOrDefault(userId, List.of());
         for (SseEmitter emitter : list) {
             try {
-                emitter.send(SseEmitter.event().name("profile").data(profileView));
+                emitter.send(SseEmitter.event().name(eventName).data(data));
                 sent++;
             } catch (IOException | IllegalStateException e) {
                 list.remove(emitter);   // the tab was closed

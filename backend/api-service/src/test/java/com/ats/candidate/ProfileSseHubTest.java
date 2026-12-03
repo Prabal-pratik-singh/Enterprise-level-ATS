@@ -1,5 +1,6 @@
 package com.ats.candidate;
 
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -22,5 +23,15 @@ class ProfileSseHubTest {
         assertThat(hub.watched(ravi)).isFalse();
         assertThat(hub.push(sneha, "her profile")).isEqualTo(2);
         assertThat(hub.push(ravi, "his profile")).isZero();
+    }
+
+    @Test
+    void applicationUpdatesAlsoReachOnlyThatAccountsPages() {
+        assertThat(hub.anyoneWatching()).isFalse();
+        hub.register(sneha);
+
+        assertThat(hub.anyoneWatching()).isTrue();
+        assertThat(hub.push(sneha, "application", Map.of("status", "IN_REVIEW"))).isEqualTo(1);
+        assertThat(hub.push(ravi, "application", Map.of("status", "IN_REVIEW"))).isZero();
     }
 }

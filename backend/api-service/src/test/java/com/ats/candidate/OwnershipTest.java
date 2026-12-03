@@ -11,6 +11,8 @@ import com.ats.auth.TokenService;
 import com.ats.auth.UserAccount;
 import com.ats.auth.UserAccountRepository;
 import com.ats.domain.Application;
+import com.ats.domain.ApplicationEvent;
+import com.ats.domain.ApplicationEventRepository;
 import com.ats.domain.ApplicationRepository;
 import com.ats.domain.ApplicationStatus;
 import com.ats.domain.Candidate;
@@ -59,6 +61,8 @@ class OwnershipTest {
     private UserAccountRepository users;
     @MockitoBean
     private RefreshTokenRepository refreshTokens;
+    @MockitoBean
+    private ApplicationEventRepository events;
 
     private final UserAccount asha = new UserAccount("asha@test.dev", "hash", Role.CANDIDATE);
     private final UserAccount ravi = new UserAccount("ravi@test.dev", "hash", Role.CANDIDATE);
@@ -145,6 +149,31 @@ class OwnershipTest {
         mvc.perform(get("/api/candidate/applications").header("Authorization", bearer(asha)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));   // Asha has claimed nothing
+    }
+
+    @Test
+    void candidateACannotReadCandidateBsTimeline() throws Exception {
+        Application app = ravisApplication();
+        mvc.perform(get("/api/candidate/applications/" + app.getId() + "/timeline").header("Authorization", bearer(asha)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aCandidateSeesTheirOwnTimelineWithoutInternalSteps() throws Exception {
+        Application app = ravisApplication();
+        app.transitionTo(ApplicationStatus.FLAGGED_FOR_REVIEW);
+        when(events.findByApplicationIdOrderByCreatedAtAsc(app.getId())).thenReturn(List.of(
+                new ApplicationEvent(app.getId(), "APPLIED", "{}"),
+                new ApplicationEvent(app.getId(), "TRUST_CHECKED", "{\"fraud_score\":0.9}")));
+
+        mvc.perform(get("/api/candidate/applications/" + app.getId() + "/timeline").header("Authorization", bearer(ravi)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].step").value("Applied"))
+                .andExpect(jsonPath("$[1].step").value("In review"))
+                .andExpect(content().string(not(containsString("TRUST"))))
+                .andExpect(content().string(not(containsString("FLAG"))))
+                .andExpect(content().string(not(containsString("fraud"))));
     }
 
     @Test
