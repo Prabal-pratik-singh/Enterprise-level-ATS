@@ -67,6 +67,9 @@ test inside the Maven container. `MSYS_NO_PATHCONV=1` stops Git Bash from rewrit
 - **Re-run a consumer over history** (e.g. after a scoring change): stop it, delete its rows from
   `processed_events` (consumer name, e.g. `matcher`), `kafka-consumer-groups.sh --reset-offsets
   --to-earliest --group <group> --topic <topic> --execute`, start it. Never hand-edit scores.
+- **Statuses:** pipeline steps move an application with `Application.advanceTo`, which never overwrites a
+  person's decision (SHORTLISTED / REJECTED); `transitionTo` is for people (recruiter decisions, fraud
+  verdicts). A re-run therefore keeps decisions and logs `status_kept`.
 - **Git Bash process spawning is slow** (100–300 ms per `curl`/`grep`); bulk tooling runs inside a container.
 - **`Score` is `@DynamicUpdate`** and `final_score` is generated: three services write disjoint columns
   of one row — never map `final_score` as writable.
