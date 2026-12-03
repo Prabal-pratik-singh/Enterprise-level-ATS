@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
@@ -89,6 +90,17 @@ public class UploadedFiles {
                     "unrecognized file type — magic bytes must be PDF, DOCX, PNG or JPG");
         }
         return new Inspected(head.contentType(), head.contentLength(), detected, sha256Of(key));
+    }
+
+    /**
+     * MinIO copies the object itself — no bytes pass through the API (one-click apply: a profile resume
+     * becomes an application's resume). A missing source throws NoSuchKeyException.
+     */
+    public void copy(String fromKey, String toKey) {
+        s3.copyObject(CopyObjectRequest.builder()
+                .sourceBucket(s3Props.bucket()).sourceKey(fromKey)
+                .destinationBucket(s3Props.bucket()).destinationKey(toKey)
+                .build());
     }
 
     /** The content type for an accepted file name, or a 400 — callable BEFORE any rows are created. */

@@ -1,5 +1,6 @@
 package com.ats.domain;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,4 +21,12 @@ public interface CandidateRepository extends JpaRepository<Candidate, UUID> {
             where lower(email) = :email and user_id is null and email not like '%@intake.invalid'
             """, nativeQuery = true)
     int claimByEmail(@Param("email") String lowerCaseEmail, @Param("userId") UUID userId);
+
+    /** One-click apply reuses the account's oldest candidate row, so every application points at one person. */
+    Optional<Candidate> findFirstByUserIdOrderByCreatedAtAsc(UUID userId);
+
+    /** One-click apply: the account's own new row (user_id is read-only in JPA, see Candidate). */
+    @Modifying
+    @Query(value = "update candidates set user_id = :userId where id = :id and user_id is null", nativeQuery = true)
+    int linkToAccount(@Param("id") UUID candidateId, @Param("userId") UUID userId);
 }
