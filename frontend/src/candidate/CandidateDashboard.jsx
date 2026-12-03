@@ -34,6 +34,9 @@ export default function CandidateDashboard({ user }) {
           <Briefcase size={16} className="text-cyan" />
           <h2 className="font-medium">My applications</h2>
           {apps && apps.length > 0 && <span className="text-sm text-dim">({apps.length})</span>}
+          <Link to={apps?.length ? '/candidate/applications' : '/candidate/jobs'} className="ml-auto text-sm text-cyan hover:underline">
+            {apps?.length ? 'Track them →' : 'Find jobs →'}
+          </Link>
         </div>
         {error && <p className="text-sm text-rose-400">{error}</p>}
         {!error && apps === null && <p className="text-sm text-dim">Loading…</p>}

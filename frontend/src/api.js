@@ -73,6 +73,17 @@ export const api = {
     { method: 'POST', body: JSON.stringify({ key }) }),
   saveProfileOverrides: (overrides) => requestExplained('/api/candidate/profile/overrides',
     { method: 'PUT', body: JSON.stringify(overrides) }),
+  // Part 2 C5: open jobs with match % + eligibility, one-click apply, the application tracker
+  candidateJobs: ({ q, location, minMatch } = {}) => {
+    const p = new URLSearchParams()
+    if (q) p.set('q', q)
+    if (location) p.set('location', location)
+    if (minMatch) p.set('minMatch', minMatch)
+    const query = p.toString()
+    return requestExplained(`/api/candidate/jobs${query ? `?${query}` : ''}`)
+  },
+  applyToJob: (jobId) => requestExplained(`/api/candidate/jobs/${jobId}/apply`, { method: 'POST' }),
+  applicationTimeline: (applicationId) => requestExplained(`/api/candidate/applications/${applicationId}/timeline`),
 }
 
 // Like request(), but a failure carries the server's own sentence ("start_date must not be after

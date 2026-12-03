@@ -3,6 +3,8 @@ import { Rocket, LogOut } from 'lucide-react'
 import { logout, useSession } from '../auth'
 import AuthForm from './AuthForm'
 import CandidateDashboard from './CandidateDashboard'
+import JobBoard from './JobBoard'
+import MyApplications from './MyApplications'
 import ResumePage from './ResumePage'
 
 /** The candidate portal (/candidate/*): its own top bar instead of the recruiter sidebar, same space theme. */
@@ -19,6 +21,8 @@ export default function CandidateApp() {
           <Route path="/candidate/login" element={candidate ? <Navigate to="/candidate" replace /> : <AuthForm mode="login" />} />
           <Route path="/candidate" element={home(status, user)} />
           <Route path="/candidate/resume" element={candidate ? <ResumePage /> : home(status, user)} />
+          <Route path="/candidate/jobs" element={candidate ? <JobBoard user={candidate} /> : home(status, user)} />
+          <Route path="/candidate/applications" element={candidate ? <MyApplications user={candidate} /> : home(status, user)} />
           <Route path="*" element={<Navigate to="/candidate" replace />} />
         </Routes>
       </main>
@@ -49,11 +53,13 @@ function TopBar({ candidate }) {
           <div className="text-[10px] uppercase tracking-widest text-dim">candidate portal</div>
         </div>
       </Link>
-      {candidate && (
-        <nav className="flex items-center gap-1 text-sm">
-          {[['/candidate', 'Dashboard'], ['/candidate/resume', 'My Resume']].map(([to, label]) => (
+      {candidate && (   // phones: the links get a row of their own under the logo
+        <nav className="order-last flex w-full items-center gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto">
+          {[['/candidate', 'Dashboard'], ['/candidate/jobs', 'Jobs'], ['/candidate/applications', 'Applications'],
+            ['/candidate/resume', <><span className="sm:hidden">Resume</span><span className="hidden sm:inline">My Resume</span></>],
+          ].map(([to, label]) => (
             <NavLink key={to} to={to} end
-                     className={({ isActive }) => `rounded-lg px-2.5 py-1 transition ${isActive
+                     className={({ isActive }) => `whitespace-nowrap rounded-lg px-2.5 py-1 transition ${isActive
                        ? 'bg-white/10 text-ink' : 'text-dim hover:text-ink'}`}>
               {label}
             </NavLink>
