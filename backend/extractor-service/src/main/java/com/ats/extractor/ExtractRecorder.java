@@ -83,12 +83,15 @@ public class ExtractRecorder {
                     "email_found", !candidate.getEmail().endsWith(Candidate.PENDING_EMAIL_DOMAIN)))));
         }
 
-        app.transitionTo(ApplicationStatus.EXTRACTED);
+        // A person's decision is kept: re-extraction updates the profile, never a SHORTLISTED / REJECTED status
+        ApplicationStatus before = app.getStatus();
+        boolean moved = app.advanceTo(ApplicationStatus.EXTRACTED);
         auditTrail.save(new ApplicationEvent(app.getId(), "EXTRACTED", json(Map.of(
                 "skills_count", result.skillsCount(),
                 "total_experience_months", result.totalExperienceMonths(),
                 "completeness", result.completeness(),
-                "method", result.method()))));   // "rules" only for load-test applications
+                "method", result.method(),            // "rules" only for load-test applications
+                "status_kept", moved ? "" : before.name()))));
 
         // Fan-out point: matcher (Ph5), dedup+fraud (Ph6) and embedder (Ph7)
         // will ALL consume this one event — the board's "three checks in parallel"

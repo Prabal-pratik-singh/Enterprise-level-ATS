@@ -59,13 +59,16 @@ public class ParseRecorder {
         resume.markParsed(doc.parseMethod(), doc.ocrConfidence(), parsedKey);
         resumes.save(resume);
 
-        // Status machine: APPLIED → PARSED (+ append-only audit row)
+        // Status machine: APPLIED → PARSED (+ append-only audit row). A person's decision is kept:
+        // reading the resume again updates the data, never a SHORTLISTED / REJECTED status.
         Application app = applications.findById(event.applicationId())
                 .orElseThrow(() -> new IllegalStateException("application not found: " + event.applicationId()));
-        app.transitionTo(ApplicationStatus.PARSED); // managed entity — saved automatically at commit
+        ApplicationStatus before = app.getStatus();
+        boolean moved = app.advanceTo(ApplicationStatus.PARSED); // managed entity — saved automatically at commit
         auditTrail.save(new ApplicationEvent(app.getId(), "PARSED",
                 json(Map.of("parse_method", doc.parseMethod(),
-                        "page_count", doc.pageCount() == null ? 0 : doc.pageCount()))));
+                        "page_count", doc.pageCount() == null ? 0 : doc.pageCount(),
+                        "status_kept", moved ? "" : before.name()))));   // the field the matcher writes too
 
         // Tell the world (extractor is next in line). Goes through the outbox —
         // same transaction — so "status says PARSED but no event" cannot happen.
@@ -92,8 +95,11 @@ public class ParseRecorder {
 
         Application app = applications.findById(event.applicationId())
                 .orElseThrow(() -> new IllegalStateException("application not found: " + event.applicationId()));
-        app.transitionTo(ApplicationStatus.PARSE_FAILED);
-        auditTrail.save(new ApplicationEvent(app.getId(), "PARSE_FAILED", json(Map.of("error", errorSummary))));
+        ApplicationStatus before = app.getStatus();
+        boolean moved = app.advanceTo(ApplicationStatus.PARSE_FAILED);   // a person's decision is kept
+        auditTrail.save(new ApplicationEvent(app.getId(), "PARSE_FAILED", json(Map.of(
+                "error", errorSummary,
+                "status_kept", moved ? "" : before.name()))));
         // No outbox event here: the pipeline deliberately ends for this
         // application — a human sees PARSE_FAILED in the dashboard later.
     }

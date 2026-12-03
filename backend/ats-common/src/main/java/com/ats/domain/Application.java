@@ -54,9 +54,28 @@ public class Application {
         this.updatedAt = this.createdAt;
     }
 
+    /** Any move, including a person's (a recruiter may change their mind). Pipeline steps use advanceTo. */
     public void transitionTo(ApplicationStatus newStatus) {
         this.status = newStatus;
         this.updatedAt = Instant.now();
+    }
+
+    /** A person decided (SHORTLISTED or REJECTED): the pipeline may still update data, never this status. */
+    public boolean isDecidedByHuman() {
+        return status == ApplicationStatus.SHORTLISTED || status == ApplicationStatus.REJECTED;
+    }
+
+    /**
+     * A pipeline step's move (parsed, extracted …), skipped after a human decision — re-reading a resume
+     * (a re-run over history, a re-sent event) must not turn REJECTED back into PARSED, which the next
+     * steps would carry on to SCORED. Returns whether the status changed.
+     */
+    public boolean advanceTo(ApplicationStatus newStatus) {
+        if (isDecidedByHuman()) {
+            return false;
+        }
+        transitionTo(newStatus);
+        return true;
     }
 
     public UUID getId() {
