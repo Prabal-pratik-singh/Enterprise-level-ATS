@@ -1,4 +1,4 @@
-package com.ats.matcher;
+package com.ats.scoring;
 
 import java.util.List;
 import java.util.Map;

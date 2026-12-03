@@ -13,6 +13,7 @@ import com.ats.events.EventEnvelope;
 import com.ats.events.OutboxPublisher;
 import com.ats.events.ProcessedEvents;
 import com.ats.events.Topics;
+import com.ats.scoring.ScoreCard;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;

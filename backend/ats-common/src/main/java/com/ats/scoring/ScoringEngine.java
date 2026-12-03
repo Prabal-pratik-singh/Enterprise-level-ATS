@@ -1,4 +1,4 @@
-package com.ats.matcher;
+package com.ats.scoring;
 
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import com.ats.matcher.ScoreCard.Evidence;
+import com.ats.scoring.ScoreCard.Evidence;
 import com.ats.util.Dates;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.stereotype.Component;

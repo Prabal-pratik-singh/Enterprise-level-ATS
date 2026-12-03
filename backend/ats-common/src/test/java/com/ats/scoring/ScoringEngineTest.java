@@ -1,4 +1,4 @@
-package com.ats.matcher;
+package com.ats.scoring;
 
 import java.time.YearMonth;
 import java.util.List;
