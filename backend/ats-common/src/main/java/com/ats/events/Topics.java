@@ -27,6 +27,7 @@ public final class Topics {
     public static final String PROFILE_RESUME_PARSED   = "profile.resume.parsed";   // parser → extractor
     public static final String PROFILE_CHANGED         = "profile.changed";         // extractor / an edit → embedder
     public static final String PROFILE_EMBEDDED        = "profile.embedded";        // embedder → role classifier (C3)
+    public static final String PROFILE_CLASSIFIED      = "profile.classified";      // classifier → its top roles are stored
 
     public static final List<String> ALL = List.of(
             APPLICATION_CREATED,
@@ -41,7 +42,8 @@ public final class Topics {
             PROFILE_RESUME_UPLOADED,
             PROFILE_RESUME_PARSED,
             PROFILE_CHANGED,
-            PROFILE_EMBEDDED);
+            PROFILE_EMBEDDED,
+            PROFILE_CLASSIFIED);
 
     public static String dlq(String topic) {
         return topic + ".dlq";

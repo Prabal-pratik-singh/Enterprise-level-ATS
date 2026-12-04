@@ -14,6 +14,7 @@ COPY fraud-service/pom.xml fraud-service/
 COPY dedup-service/pom.xml dedup-service/
 COPY embedder-service/pom.xml embedder-service/
 COPY indexer-service/pom.xml indexer-service/
+COPY classifier-service/pom.xml classifier-service/
 RUN mvn -q -B -pl embedder-service -am dependency:go-offline
 COPY ats-common/src ats-common/src
 COPY embedder-service/src embedder-service/src

@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: classifier-service
+  main:
+    web-application-type: none
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/ats}
+    username: ${DB_USER:ats}
+    password: ${DB_PASSWORD:ats}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: classifier-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+      max-poll-records: 100  # a classification is two SQL round trips — 100 per poll is far inside the poll deadline
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+
+app:
+  s3:
+    # unused by the classifier; present because the shared ats-common config
+    # constructs an S3 client in every service (it never connects unless used)
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:http://localhost:9000}
+    access-key: ${S3_ACCESS_KEY:minioadmin}
+    secret-key: ${S3_SECRET_KEY:minioadmin}
+    bucket: ${S3_BUCKET:resumes}
+  embedding:
+    # only used to embed the 12 role descriptions when they are new or changed (at start)
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11435}
+    model: ${EMBEDDING_MODEL:nomic-embed-text}
+    keep-alive: ${EMBEDDING_KEEP_ALIVE:24h}
+    connect-timeout-seconds: 5
+    read-timeout-seconds: 10
+  classifier:
+    skill-weight: 0.6        # role_fit = skill-weight × skill coverage
+    meaning-weight: 0.4      #          + meaning-weight × rescaled similarity
+    # role description (query) vs resume (document) similarity measured 0.58–0.80 on real data
+    # (2026-12-04): 0.55 counts as 0 and 0.85 as 1, so the meaning part actually separates roles
+    cosine-low: 0.55
+    cosine-high: 0.85
+    core-weight: 2           # a core skill counts twice as much as a supporting one
+    top: 5                   # roles kept per profile / application

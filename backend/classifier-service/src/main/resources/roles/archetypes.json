@@ -1,0 +1,98 @@
+[
+  {
+    "id": "backend",
+    "name": "Backend Engineer",
+    "description": "Backend engineer: builds server-side services and APIs in Java, Spring Boot, Node.js or Python, with SQL databases, messaging such as Kafka, microservices, REST APIs and system design.",
+    "core": ["java", "spring-boot", "sql", "rest-api", "microservices"],
+    "supporting": ["node.js", "python", "go", "postgresql", "mysql", "kafka", "redis", "docker", "hibernate", "system-design"],
+    "seniority_signals": ["system-design", "distributed-systems", "event-driven"]
+  },
+  {
+    "id": "frontend",
+    "name": "Frontend Engineer",
+    "description": "Frontend engineer: builds web user interfaces with React, TypeScript, JavaScript, HTML and CSS, component libraries, state management, front-end testing and browser performance.",
+    "core": ["javascript", "typescript", "react", "html", "css"],
+    "supporting": ["next.js", "angular", "vue", "redux", "tailwind", "webpack", "vite", "jest", "cypress", "graphql"],
+    "seniority_signals": ["design-patterns", "system-design"]
+  },
+  {
+    "id": "full-stack",
+    "name": "Full-Stack Engineer",
+    "description": "Full-stack engineer: builds features end to end, from React or Angular screens to Node.js, Java or Python APIs on SQL and NoSQL databases, and ships them with Docker and CI/CD.",
+    "core": ["javascript", "react", "node.js", "sql", "rest-api"],
+    "supporting": ["typescript", "express", "mongodb", "postgresql", "java", "spring-boot", "python", "docker", "html", "css", "git"],
+    "seniority_signals": ["system-design", "microservices"]
+  },
+  {
+    "id": "mobile",
+    "name": "Mobile Developer",
+    "description": "Mobile developer: builds native and cross-platform apps for Android and iOS with Kotlin, Swift, Flutter or React Native, and publishes them to the app stores.",
+    "core": ["android", "kotlin", "ios", "swift"],
+    "supporting": ["flutter", "react-native", "dart", "java", "swiftui", "rest-api", "git"],
+    "seniority_signals": ["design-patterns"]
+  },
+  {
+    "id": "data-engineer",
+    "name": "Data Engineer",
+    "description": "Data engineer: builds batch and streaming data pipelines with Python, SQL, Spark, Airflow and Kafka, and models data in warehouses such as Snowflake.",
+    "core": ["python", "sql", "spark", "airflow"],
+    "supporting": ["kafka", "dbt", "snowflake", "hadoop", "flink", "aws", "scala", "postgresql", "clickhouse"],
+    "seniority_signals": ["distributed-systems", "system-design"]
+  },
+  {
+    "id": "data-analyst",
+    "name": "Data Analyst",
+    "description": "Data analyst: answers business questions with SQL, Excel, dashboards in Tableau or Power BI, Python with pandas, statistics and clear reporting.",
+    "core": ["sql", "excel", "python", "pandas"],
+    "supporting": ["tableau", "power bi", "numpy", "statistics", "jupyter", "r", "postgresql"],
+    "seniority_signals": ["statistics"]
+  },
+  {
+    "id": "ml-engineer",
+    "name": "ML / AI Engineer",
+    "description": "Machine learning engineer: trains, evaluates and ships models with Python, PyTorch, TensorFlow and scikit-learn, works with NLP and deep learning, and serves models behind APIs.",
+    "core": ["python", "machine-learning", "pytorch", "tensorflow", "scikit-learn"],
+    "supporting": ["deep-learning", "nlp", "pandas", "numpy", "keras", "hugging-face", "langchain", "fastapi", "docker", "jupyter", "opencv"],
+    "seniority_signals": ["deep-learning", "system-design"]
+  },
+  {
+    "id": "devops",
+    "name": "DevOps / Cloud Engineer",
+    "description": "DevOps and cloud engineer: runs infrastructure as code with Docker, Kubernetes and Terraform on AWS, Azure or GCP, builds CI/CD pipelines and monitors Linux systems.",
+    "core": ["docker", "kubernetes", "terraform", "ci-cd", "linux"],
+    "supporting": ["aws", "azure", "gcp", "ansible", "helm", "jenkins", "github-actions", "gitlab-ci", "prometheus", "grafana", "bash", "argocd"],
+    "seniority_signals": ["distributed-systems", "system-design"]
+  },
+  {
+    "id": "qa",
+    "name": "QA / Test Engineer",
+    "description": "QA and test automation engineer: plans test strategies and automates UI and API tests with Selenium, Cypress, Playwright, JUnit or pytest, running them in CI.",
+    "core": ["selenium", "cypress", "playwright", "postman"],
+    "supporting": ["junit", "testng", "pytest", "jest", "cucumber", "mockito", "java", "python", "ci-cd", "tdd"],
+    "seniority_signals": ["tdd", "ci-cd"]
+  },
+  {
+    "id": "security",
+    "name": "Security Engineer",
+    "description": "Application and cloud security engineer: threat modelling, secure code review, the OWASP Top 10, penetration testing with tools like Burp Suite, OAuth and identity, and hardening Linux and cloud systems.",
+    "core": ["owasp", "penetration testing", "oauth", "linux"],
+    "supporting": ["python", "bash", "burp suite", "aws", "docker", "kubernetes", "java", "cryptography", "network security"],
+    "seniority_signals": ["system-design"]
+  },
+  {
+    "id": "embedded",
+    "name": "Embedded Engineer",
+    "description": "Embedded software engineer: writes firmware and drivers in C and C++ for microcontrollers and embedded Linux devices, and debugs hardware interfaces and real-time systems.",
+    "core": ["c", "c++", "linux"],
+    "supporting": ["rtos", "microcontrollers", "python", "bash", "git", "data-structures", "algorithms"],
+    "seniority_signals": ["design-patterns"]
+  },
+  {
+    "id": "business-analyst",
+    "name": "Business Analyst",
+    "description": "Business analyst: gathers and writes requirements with stakeholders, models processes, works in Agile teams with Jira, and backs decisions with SQL and Excel analysis.",
+    "core": ["requirements gathering", "sql", "excel", "agile"],
+    "supporting": ["scrum", "jira", "confluence", "power bi", "tableau", "stakeholder management", "uml"],
+    "seniority_signals": ["stakeholder management"]
+  }
+]

@@ -25,6 +25,7 @@
         <module>dedup-service</module>
         <module>embedder-service</module>
         <module>indexer-service</module>
+        <module>classifier-service</module>
     </modules>
 
     <properties>

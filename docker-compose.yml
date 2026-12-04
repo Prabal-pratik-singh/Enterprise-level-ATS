@@ -442,6 +442,32 @@ services:
         condition: service_completed_successfully   # the model is pulled before the first embedding
     mem_limit: 384m
 
+  # Part 2 C3: the role classifier — resume.embedded / profile.embedded → the top 5 of 12 roles (role_fits).
+  # On every start it classifies whatever has no role fits yet, so a restart is the backfill.
+  classifier:
+    restart: unless-stopped
+    profiles: ["search"]
+    build:
+      context: ./backend
+      dockerfile: classifier-service/Dockerfile
+    image: ats/classifier-service
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ats}
+      DB_USER: ${POSTGRES_USER:-ats}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-ats}
+      OLLAMA_BASE_URL: http://ollama:11434   # only to embed new or changed role descriptions at start
+      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "4"
+      JAVA_OPTS: -XX:MaxRAMPercentage=75
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully   # the embedding model is there before the roles are embedded
+    mem_limit: 384m
+
   # ---------- Phase 4 (LLM extraction) + Phase 7 (embeddings) ----------
   ollama:
     image: ollama/ollama:latest
