@@ -4,6 +4,7 @@ import { MailWarning, Briefcase, Send, FileText } from 'lucide-react'
 import { api } from '../api'
 import { resendVerification, verifyEmail } from '../auth'
 import CandidateStatus from './CandidateStatus'
+import RolesCard from './RolesCard'
 
 /**
  * The candidate's home (C1: a shell). Real data only — the applications their verified e-mail
@@ -27,6 +28,8 @@ export default function CandidateDashboard({ user }) {
       {!user.emailVerified && <VerifyBanner email={user.email} />}
 
       <ResumeCard />
+
+      <RolesCard />
 
 
       <section className="card p-5 !rounded-2xl">

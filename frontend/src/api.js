@@ -88,6 +88,8 @@ export const api = {
   applyToJob: (jobId) => requestExplained(`/api/candidate/jobs/${jobId}/apply`, { method: 'POST' }),
   applicationTimeline: (applicationId) => requestExplained(`/api/candidate/applications/${applicationId}/timeline`),
   applicationFeedback: (applicationId) => requestExplained(`/api/candidate/applications/${applicationId}/feedback`),
+  // Part 2 C3: the classifier's top 5 roles for the signed-in candidate's profile
+  myRoles: () => requestExplained('/api/candidate/profile/roles'),
 }
 
 // Like request(), but a failure carries the server's own sentence ("start_date must not be after
