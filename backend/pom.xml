@@ -26,6 +26,7 @@
         <module>embedder-service</module>
         <module>indexer-service</module>
         <module>classifier-service</module>
+        <module>feedback-service</module>
     </modules>
 
     <properties>

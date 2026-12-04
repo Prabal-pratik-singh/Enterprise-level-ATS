@@ -468,6 +468,44 @@ services:
         condition: service_completed_successfully   # the embedding model is there before the roles are embedded
     mem_limit: 384m
 
+  # Part 2 C4: resume feedback — profile.classified → one report per resume version (top matches, rule
+  # checks, LLM suggestions written from facts only, at most FEEDBACK_DAILY_CAP a day per candidate).
+  feedback:
+    restart: unless-stopped
+    profiles: ["search"]       # it follows the classifier, which follows the embedder
+    build:
+      context: ./backend
+      dockerfile: feedback-service/Dockerfile
+    image: ats/feedback-service
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ats}
+      DB_USER: ${POSTGRES_USER:-ats}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-ats}
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      S3_BUCKET: resumes
+      # the same LLM switch as the extractor (values from the gitignored .env)
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: http://ollama:11434
+      GROQ_API_KEY: ${GROQ_API_KEY:-}            # values come from the gitignored .env
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      GROQ_FALLBACK_MODEL: ${GROQ_FALLBACK_MODEL:-openai/gpt-oss-120b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      FEEDBACK_DAILY_CAP: ${FEEDBACK_DAILY_CAP:-5}
+      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "4"
+      JAVA_OPTS: -XX:MaxRAMPercentage=75
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    mem_limit: 384m
+
   # ---------- Phase 4 (LLM extraction) + Phase 7 (embeddings) ----------
   ollama:
     image: ollama/ollama:latest
