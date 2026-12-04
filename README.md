@@ -292,6 +292,15 @@ nothing is scored two different ways. Built one phase at a time; status in
 - **Live status:** the "My Resume" page follows Uploaded → Read → Profile built → Searchable
   over SSE, per account, without polling.
 
+### C3 — Roles you fit
+- **12 role types** — Backend, Frontend, Full-Stack, Mobile, Data Engineer, Data Analyst, ML/AI, DevOps/Cloud,
+  QA/Test, Security, Embedded, Business Analyst — each with core and supporting skills (`roles/archetypes.json`).
+- **fit = 60 % skills + 40 % meaning:** the share of the role's skills on the profile (core skills count double),
+  plus how close the resume's meaning vector is to the role's description (pgvector cosine, rescaled from the
+  measured 0.55–0.85 band so it actually separates roles).
+- A new **classifier service** keeps the top 5 per profile and per application, with matched and missing
+  skills; every start backfills what is missing. The dashboard shows a **Roles you fit** card.
+
 ### C5 — Job board
 - **Open jobs ranked by fit.** `GET /api/candidate/jobs?q=&location=&minMatch=` scores the
   candidate's profile — their own fixes included — against every open job with the **same

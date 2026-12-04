@@ -26,14 +26,16 @@ test inside the Maven container. `MSYS_NO_PATHCONV=1` stops Git Bash from rewrit
 | Scale out / back | `docker compose up -d --no-recreate --scale parser=8 --scale extractor=4 parser extractor` (then `=1`) |
 | Recruiter token for curl | see "Recruiter token" in DEMO.md (signs in with `RECRUITER_*` from `.env`) |
 | Queue backlog | `curl -s localhost:8082/api/admin/lag -H "Authorization: Bearer $TOKEN"` |
+| Role-fit backfill | `docker compose --profile search restart classifier` (every start classifies what has no role fits) |
 | Database shell | `docker exec -it ats-postgres-1 psql -U ats -d ats` |
 
 ## Architecture (10 lines)
 
 - `backend/` is a Maven reactor: `ats-common` (entities, topic catalog, event envelope, transactional
-  outbox + relay, Flyway migrations V1–V15, the scoring engine, shared clients) + 8 Spring Boot services.
+  outbox + relay, Flyway migrations V1–V17, the scoring engine, shared clients) + 9 Spring Boot services.
 - Flow: api → `resume.uploaded` → parser → `resume.parsed` → extractor (LLM, or rules for load tests)
-  → `resume.extracted` → fan-out to matcher, fraud, dedup and embedder in parallel.
+  → `resume.extracted` → fan-out to matcher, fraud, dedup and embedder in parallel; embedder →
+  `resume.embedded` / `profile.embedded` → classifier (top 5 of 12 roles → `role_fits`).
 - matcher writes `match_score`, fraud writes `fraud_penalty`, the API rerank writes
   `rerank_adjustment`; Postgres derives `final_score` as a generated column.
 - indexer keeps the OpenSearch read model (CQRS) from `application.scored` / `resume.embedded` /
@@ -70,6 +72,8 @@ test inside the Maven container. `MSYS_NO_PATHCONV=1` stops Git Bash from rewrit
 - **Statuses:** pipeline steps move an application with `Application.advanceTo`, which never overwrites a
   person's decision (SHORTLISTED / REJECTED); `transitionTo` is for people (recruiter decisions, fraud
   verdicts). A re-run therefore keeps decisions and logs `status_kept`.
+- **Role archetypes** (`classifier-service/.../roles/archetypes.json`): a changed role is re-embedded on the
+  classifier's next start and ALL role fits are cleared and recomputed (~10k applications) — Ollama must be up.
 - **Git Bash process spawning is slow** (100–300 ms per `curl`/`grep`); bulk tooling runs inside a container.
 - **`Score` is `@DynamicUpdate`** and `final_score` is generated: three services write disjoint columns
   of one row — never map `final_score` as writable.
