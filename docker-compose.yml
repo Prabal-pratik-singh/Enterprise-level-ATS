@@ -471,6 +471,8 @@ services:
   # ---------- Phase 4 (LLM extraction) + Phase 7 (embeddings) ----------
   ollama:
     image: ollama/ollama:latest
+    # like every other service: without it a reboot left Ollama off for weeks and every resume got EMBED_FAILED
+    restart: unless-stopped
     profiles: ["llm", "search"]
     ports:
       # Host port 11435 (11434 belongs to another local Ollama); in-network it's ollama:11434
