@@ -3,6 +3,7 @@ import { Rocket, LogOut } from 'lucide-react'
 import { logout, useSession } from '../auth'
 import AuthForm from './AuthForm'
 import CandidateDashboard from './CandidateDashboard'
+import FeedbackPage from './FeedbackPage'
 import JobBoard from './JobBoard'
 import MyApplications from './MyApplications'
 import ResumePage from './ResumePage'
@@ -23,6 +24,7 @@ export default function CandidateApp() {
           <Route path="/candidate/resume" element={candidate ? <ResumePage /> : home(status, user)} />
           <Route path="/candidate/jobs" element={candidate ? <JobBoard user={candidate} /> : home(status, user)} />
           <Route path="/candidate/applications" element={candidate ? <MyApplications user={candidate} /> : home(status, user)} />
+          <Route path="/candidate/feedback" element={candidate ? <FeedbackPage /> : home(status, user)} />
           <Route path="*" element={<Navigate to="/candidate" replace />} />
         </Routes>
       </main>
@@ -56,6 +58,7 @@ function TopBar({ candidate }) {
       {candidate && (   // phones: the links get a row of their own under the logo
         <nav className="order-last flex w-full items-center gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto">
           {[['/candidate', 'Dashboard'], ['/candidate/jobs', 'Jobs'], ['/candidate/applications', 'Applications'],
+            ['/candidate/feedback', 'Feedback'],
             ['/candidate/resume', <><span className="sm:hidden">Resume</span><span className="hidden sm:inline">My Resume</span></>],
           ].map(([to, label]) => (
             <NavLink key={to} to={to} end

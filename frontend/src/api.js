@@ -90,6 +90,8 @@ export const api = {
   applicationFeedback: (applicationId) => requestExplained(`/api/candidate/applications/${applicationId}/feedback`),
   // Part 2 C3: the classifier's top 5 roles for the signed-in candidate's profile
   myRoles: () => requestExplained('/api/candidate/profile/roles'),
+  // Part 2 C4: the latest resume feedback report
+  myFeedback: () => requestExplained('/api/candidate/feedback'),
 }
 
 // Like request(), but a failure carries the server's own sentence ("start_date must not be after
