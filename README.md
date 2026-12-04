@@ -301,6 +301,14 @@ nothing is scored two different ways. Built one phase at a time; status in
 - A new **classifier service** keeps the top 5 per profile and per application, with matched and missing
   skills; every start backfills what is missing. The dashboard shows a **Roles you fit** card.
 
+### C4 — Resume feedback
+- **A report per resume version:** the top 5 open jobs (Part 1 scoring engine) with missing must-haves and
+  weak areas; seven rule checks with no LLM (sections, links, numbers in achievements, length, gaps, skills
+  never shown in a role, skills only on the profile); 5–8 written suggestions; and what changed since the last
+  version ("Full-Stack fit 46% → 71%, 2 must-haves fixed").
+- **The LLM only sees computed facts** — never resume text — and an answer with a score that is not in the
+  facts is rejected. `FEEDBACK_DAILY_CAP` (default 5) LLM calls per candidate a day; profile edits spend none.
+
 ### C5 — Job board
 - **Open jobs ranked by fit.** `GET /api/candidate/jobs?q=&location=&minMatch=` scores the
   candidate's profile — their own fixes included — against every open job with the **same

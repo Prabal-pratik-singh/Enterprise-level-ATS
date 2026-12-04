@@ -32,10 +32,11 @@ test inside the Maven container. `MSYS_NO_PATHCONV=1` stops Git Bash from rewrit
 ## Architecture (10 lines)
 
 - `backend/` is a Maven reactor: `ats-common` (entities, topic catalog, event envelope, transactional
-  outbox + relay, Flyway migrations V1–V17, the scoring engine, shared clients) + 9 Spring Boot services.
+  outbox + relay, Flyway migrations V1–V18, the scoring engine, shared clients) + 10 Spring Boot services.
 - Flow: api → `resume.uploaded` → parser → `resume.parsed` → extractor (LLM, or rules for load tests)
   → `resume.extracted` → fan-out to matcher, fraud, dedup and embedder in parallel; embedder →
-  `resume.embedded` / `profile.embedded` → classifier (top 5 of 12 roles → `role_fits`).
+  `resume.embedded` / `profile.embedded` → classifier (top 5 of 12 roles → `role_fits`) → `profile.classified`
+  → feedback (one report per profile resume version → `feedback_reports`).
 - matcher writes `match_score`, fraud writes `fraud_penalty`, the API rerank writes
   `rerank_adjustment`; Postgres derives `final_score` as a generated column.
 - indexer keeps the OpenSearch read model (CQRS) from `application.scored` / `resume.embedded` /
@@ -58,6 +59,8 @@ test inside the Maven container. `MSYS_NO_PATHCONV=1` stops Git Bash from rewrit
   recruiter is created once from `RECRUITER_EMAIL` / `RECRUITER_PASSWORD`; changing them in `.env`
   later does not change an existing account. The UI reads SSE through `fetch` (EventSource cannot
   send the token) — do not reintroduce `EventSource`.
+- **Feedback LLM calls:** at most `FEEDBACK_DAILY_CAP` (default 5) written-suggestion calls per candidate per day;
+  profile edits never make a report (one per resume version). The LLM only ever sees computed facts.
 - **Groq free tier:** ~1,000 requests/day and 8,000 tokens/min per model; `gpt-oss-120b` (the
   fallback / rerank model) also has a 200,000 tokens/day cap — one full rerank ≈ 35–40K tokens.
 - **The network here is flaky** (DNS failures to Maven Central / Groq). Image builds can sit
