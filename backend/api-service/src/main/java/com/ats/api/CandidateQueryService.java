@@ -48,13 +48,17 @@ public class CandidateQueryService {
         this.mapper = mapper;
     }
 
-    /** Ranked page for one job: best score first, unscored candidates last. status null = every status. */
+    /**
+     * Ranked page for one job: best score first, unscored candidates last. status null = every status.
+     * Equal scores: first come, first served — but a list of one status (Live Flow's parse failures, all
+     * unscored) shows the newest first, so the page limit leaves out the oldest, not the newest.
+     */
     public List<CandidateRow> pageForJob(UUID jobId, String status, int page, int size) {
         return jdbc.query(BASE_SELECT + """
                         where a.job_id = ? and (?::text is null or a.status = ?::text)
-                        order by s.final_score desc nulls last, a.created_at asc
+                        order by s.final_score desc nulls last, a.created_at %s
                         limit ? offset ?
-                        """,
+                        """.formatted(status == null ? "asc" : "desc"),   // formats this block only, not BASE_SELECT
                 rowMapper(), jobId, status, status, size, page * size);
     }
 
