@@ -50,17 +50,21 @@ public class RecruiterController {
         this.mapper = mapper;
     }
 
-    /** The ranked table. sort=score is the only (and default) order for now. */
+    /**
+     * The ranked table. sort=score is the only (and default) order for now. status narrows it to one
+     * status (Live Flow lists PARSE_FAILED this way — unscored, they are never on the first pages).
+     */
     @GetMapping("/jobs/{jobId}/candidates")
     public Map<String, Object> candidates(@PathVariable UUID jobId,
                                           @RequestParam(defaultValue = "score") String sort,
                                           @RequestParam(defaultValue = "0") int page,
-                                          @RequestParam(defaultValue = "50") int size) {
+                                          @RequestParam(defaultValue = "50") int size,
+                                          @RequestParam(required = false) String status) {
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("total", query.countForJob(jobId));
+        response.put("total", query.countForJob(jobId, status));
         response.put("page", page);
         response.put("size", size);
-        response.put("items", query.pageForJob(jobId, page, Math.min(size, 200)));
+        response.put("items", query.pageForJob(jobId, status, page, Math.min(size, 200)));
         return response;
     }
 

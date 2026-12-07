@@ -172,8 +172,9 @@ export default function FlowPage() {
     return () => { alive = false; clearInterval(interval) }
   }, [jobId])
 
-  // failure reasons: built from EXISTING endpoints — the candidates list says
-  // WHO is PARSE_FAILED, each one's report (audit trail) says WHY. Reasons are
+  // failure reasons: built from EXISTING endpoints — the candidates list (narrowed
+  // to PARSE_FAILED: unscored, they are never on the first pages of a 10K-applicant
+  // ranking) says WHO, each one's report (audit trail) says WHY. Reasons are
   // cached per application; this re-runs only when the failed COUNT changes,
   // never on the 3s heartbeat.
   const reasonCache = useRef({})
@@ -185,8 +186,8 @@ export default function FlowPage() {
       try {
         const scope = jobId ? jobs.filter((j) => j.id === jobId) : jobs
         const pages = await Promise.all(
-          scope.map((j) => api.candidates(j.id, 0, 200).then((d) => d.items)))
-        const failed = pages.flat().filter((r) => r.status === 'PARSE_FAILED')
+          scope.map((j) => api.candidates(j.id, 0, 200, 'PARSE_FAILED').then((d) => d.items)))
+        const failed = pages.flat()
         const detailed = await Promise.all(failed.map(async (r) => {
           if (!reasonCache.current[r.applicationId]) {
             const rep = await api.report(r.applicationId)

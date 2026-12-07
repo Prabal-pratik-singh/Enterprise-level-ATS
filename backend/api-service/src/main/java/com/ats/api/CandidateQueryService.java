@@ -48,14 +48,14 @@ public class CandidateQueryService {
         this.mapper = mapper;
     }
 
-    /** Ranked page for one job: best score first, unscored candidates last. */
-    public List<CandidateRow> pageForJob(UUID jobId, int page, int size) {
+    /** Ranked page for one job: best score first, unscored candidates last. status null = every status. */
+    public List<CandidateRow> pageForJob(UUID jobId, String status, int page, int size) {
         return jdbc.query(BASE_SELECT + """
-                        where a.job_id = ?
+                        where a.job_id = ? and (?::text is null or a.status = ?::text)
                         order by s.final_score desc nulls last, a.created_at asc
                         limit ? offset ?
                         """,
-                rowMapper(), jobId, size, page * size);
+                rowMapper(), jobId, status, status, size, page * size);
     }
 
     /** The Review Queue: everything waiting on a human fraud verdict, most suspicious first. */
@@ -67,7 +67,13 @@ public class CandidateQueryService {
     }
 
     public long countForJob(UUID jobId) {
-        Long n = jdbc.queryForObject("select count(*) from applications where job_id = ?", Long.class, jobId);
+        return countForJob(jobId, null);
+    }
+
+    /** status null = every status. */
+    public long countForJob(UUID jobId, String status) {
+        Long n = jdbc.queryForObject("select count(*) from applications where job_id = ? and (?::text is null or status = ?::text)",
+                Long.class, jobId, status, status);
         return n == null ? 0 : n;
     }
 

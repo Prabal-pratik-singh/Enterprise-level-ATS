@@ -12,8 +12,9 @@ async function request(path, options = {}) {
 
 export const api = {
   jobs: () => request('/api/jobs'),
-  candidates: (jobId, page = 0, size = 100) =>
-    request(`/api/jobs/${jobId}/candidates?sort=score&page=${page}&size=${size}`),
+  // status (optional) narrows the list to one status, e.g. PARSE_FAILED
+  candidates: (jobId, page = 0, size = 100, status = '') =>
+    request(`/api/jobs/${jobId}/candidates?sort=score&page=${page}&size=${size}${status ? `&status=${status}` : ''}`),
   // EVERY candidate of a job: the API pages at max 200, so fetch page 0, learn the total,
   // then the rest a few pages at a time (a 10K load test = 50 pages) — lists, search and
   // dashboard numbers must cover everyone, not just the top 100/200
