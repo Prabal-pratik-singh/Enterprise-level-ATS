@@ -185,17 +185,27 @@ export default function FlowPage() {
     const load = async () => {
       try {
         const scope = jobId ? jobs.filter((j) => j.id === jobId) : jobs
-        const pages = await Promise.all(
-          scope.map((j) => api.candidates(j.id, 0, 200, 'PARSE_FAILED').then((d) => d.items)))
+        // one job's list failing must not empty the whole panel
+        const pages = await Promise.all(scope.map((j) =>
+          api.candidates(j.id, 0, 200, 'PARSE_FAILED').then((d) => d.items).catch(() => [])))
         const failed = pages.flat()
-        const detailed = await Promise.all(failed.map(async (r) => {
+        const withReason = async (r) => {
           if (!reasonCache.current[r.applicationId]) {
-            const rep = await api.report(r.applicationId)
-            const entry = (rep.timeline || []).find((e) => e.event === 'PARSE_FAILED')
-            reasonCache.current[r.applicationId] = { reason: entry?.details?.error, at: entry?.at }
+            try {
+              const rep = await api.report(r.applicationId)
+              const entry = (rep.timeline || []).find((e) => e.event === 'PARSE_FAILED')
+              reasonCache.current[r.applicationId] = { reason: entry?.details?.error, at: entry?.at }
+            } catch {
+              return { applicationId: r.applicationId, name: r.name }   // listed without a reason; asked again next time
+            }
           }
           return { applicationId: r.applicationId, name: r.name, ...reasonCache.current[r.applicationId] }
-        }))
+        }
+        const detailed = []
+        for (let i = 0; i < failed.length; i += 4) {   // 4 at a time, like allCandidates: never a burst of hundreds
+          detailed.push(...await Promise.all(failed.slice(i, i + 4).map(withReason)))
+          if (!alive) return
+        }
         if (alive) setFailures(detailed)
       } catch {
         if (alive) setFailures([])
