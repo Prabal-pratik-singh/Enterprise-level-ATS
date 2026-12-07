@@ -1,6 +1,7 @@
 package com.ats.embedder;
 
 import java.util.Map;
+import java.util.UUID;
 
 import com.ats.domain.ApplicationEvent;
 import com.ats.domain.ApplicationEventRepository;
@@ -56,6 +57,28 @@ public class EmbeddingRecorder {
                 "profile_id", profile.getId().toString(),
                 "candidate_id", profile.getCandidateId().toString(),
                 "model", embeddings.model()));
+    }
+
+    /**
+     * EmbedRepair's write: the same vector, audit row and resume.embedded as a normal run, but there is no
+     * event to mark — the vector itself is the mark, so it is written only if the profile still has none.
+     * Returns false when a normal run got there first (nothing is announced twice).
+     */
+    @Transactional
+    public boolean recordRepair(CandidateProfile profile, UUID jobId, float[] vector, int chars) {
+        int updated = jdbc.update(
+                "update candidate_profiles set embedding = ?::vector, updated_at = now() where id = ? and embedding is null",
+                EmbeddingClient.toPgVector(vector), profile.getId());
+        if (updated == 0) {
+            return false;
+        }
+        auditTrail.save(new ApplicationEvent(profile.getApplicationId(), "EMBEDDED", json(Map.of(
+                "model", embeddings.model(), "dimensions", vector.length, "text_chars", chars, "repair", true))));
+        outbox.append(Topics.RESUME_EMBEDDED, profile.getApplicationId(), jobId, Map.of(
+                "profile_id", profile.getId().toString(),
+                "candidate_id", profile.getCandidateId().toString(),
+                "model", embeddings.model()));
+        return true;
     }
 
     @Transactional

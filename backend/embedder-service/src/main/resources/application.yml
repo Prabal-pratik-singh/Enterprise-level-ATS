@@ -3,6 +3,10 @@ spring:
     name: embedder-service
   main:
     web-application-type: none
+  task:
+    scheduling:
+      pool:
+        size: 2   # EmbedRepair can run for minutes; the outbox relay (every 0.5 s) must not wait for it
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5434/ats}
     username: ${DB_USER:ats}
