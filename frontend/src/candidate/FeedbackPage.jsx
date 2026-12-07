@@ -23,12 +23,15 @@ export default function FeedbackPage() {
   // a version that could not be read never gets a report — there is nothing to wait for
   const unreadable = latest?.status?.endsWith('FAILED') ?? false
   const preparing = latestVersion != null && !unreadable && (!report || report.resumeVersion < latestVersion)
+  // …but a version between the newest report and the unreadable one may still be on its way
+  const olderOnItsWay = unreadable && latestVersion - 1 > (report?.resumeVersion ?? 0)
+  const waiting = preparing || olderOnItsWay
   useEffect(() => {
-    if (!preparing) return undefined
+    if (!waiting) return undefined
     let tries = 0
     const timer = setInterval(() => { if (++tries > 36) clearInterval(timer); else load() }, 5000)   // ~3 minutes
     return () => clearInterval(timer)
-  }, [preparing, load])
+  }, [waiting, load])
 
   if (feedback === undefined) return <p className="text-sm text-dim">Loading…</p>
   if (feedback === null) return <p className="text-sm text-rose-400">Could not load your feedback — try again later.</p>
@@ -42,10 +45,7 @@ export default function FeedbackPage() {
             ? <>From resume version {report.resumeVersion}, {new Date(feedback.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</>
             : 'Specific feedback on your resume, from real numbers.'}
           {preparing && report && <> Preparing feedback for version {latestVersion}…</>}
-          {unreadable && (
-            <> Resume version {latestVersion} could not be read, so it has no feedback —{' '}
-              <Link to="/candidate/resume" className="text-cyan hover:underline">try that file again on My Resume</Link>.</>
-          )}
+          {unreadable && report && <> <Unreadable version={latestVersion} /></>}
         </p>
       </div>
 
@@ -53,7 +53,9 @@ export default function FeedbackPage() {
         <div className="card p-5 text-sm text-dim !rounded-2xl">
           {preparing
             ? `Your feedback for resume version ${latestVersion} is being prepared — it appears here by itself in about a minute.`
-            : <>Upload your resume on <Link to="/candidate/resume" className="text-cyan hover:underline">My Resume</Link> — your feedback appears here a minute after it is read.</>}
+            : unreadable
+              ? <Unreadable version={latestVersion} />
+              : <>Upload your resume on <Link to="/candidate/resume" className="text-cyan hover:underline">My Resume</Link> — your feedback appears here a minute after it is read.</>}
         </div>
       )}
 
@@ -66,6 +68,13 @@ export default function FeedbackPage() {
         </>
       )}
     </div>
+  )
+}
+
+function Unreadable({ version }) {
+  return (
+    <>Resume version {version} could not be read, so it has no feedback —{' '}
+      <Link to="/candidate/resume" className="text-cyan hover:underline">try that file again on My Resume</Link>.</>
   )
 }
 
