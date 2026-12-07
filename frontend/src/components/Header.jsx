@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 // no Github icon: lucide removed brand icons — Code2 stands in for the repo link
-import { Search, Bell, ChevronDown, Code2, HeartPulse, Activity, Database, LogOut } from 'lucide-react'
+import { Search, Bell, ChevronDown, Code2, HeartPulse, Activity, Database, LogOut, Menu } from 'lucide-react'
 import Avatar from './Avatar'
 import { api } from '../api'
 import { displayName, logout, useSession } from '../auth'
@@ -33,7 +33,7 @@ function useQueued() {
   return queued
 }
 
-export default function Header() {
+export default function Header({ onMenu }) {
   const queued = useQueued()
   const { user } = useSession()
   const name = displayName(user?.email)
@@ -56,13 +56,17 @@ export default function Header() {
   const menuItem = 'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-dim transition hover:bg-white/5 hover:text-ink'
 
   return (
-    <header className="card relative z-20 mb-6 flex items-center gap-4 px-4 py-2.5 !rounded-2xl" ref={popRef}>
+    <header className="card relative z-20 mb-4 flex items-center gap-2 px-2.5 py-2 !rounded-2xl sm:mb-6 sm:gap-4 sm:px-4 sm:py-2.5" ref={popRef}>
+      <button onClick={onMenu} title="Menu" aria-label="Open the menu"
+              className="rounded-xl p-2 text-dim transition hover:bg-white/5 hover:text-ink lg:hidden">
+        <Menu size={18} />
+      </button>
       <form onSubmit={submit} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/10 transition focus-within:ring-cyan/50">
         <Search size={15} className="shrink-0 text-dim" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search candidates by name or email…"
+          placeholder="Search candidates…"
           className="w-full bg-transparent text-sm outline-none placeholder:text-dim/70"
         />
       </form>

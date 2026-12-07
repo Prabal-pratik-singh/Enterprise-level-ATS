@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
@@ -17,6 +17,8 @@ import { refreshSession, useSession } from './auth'
 export default function App() {
   const session = useSession()
   const { pathname } = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)   // phones and tablets: the sidebar slides in
+  useEffect(() => { setMenuOpen(false) }, [pathname])
   // a reload or a new tab starts with no token in memory — the refresh cookie brings the session back
   useEffect(() => { refreshSession() }, [])
 
@@ -30,11 +32,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
-      {/* content fills from the fixed sidebar (w-56 + left-4 + gap) to the right edge —
-          dashboards want width, not a centered article column */}
-      <div className="pl-[16.5rem] pr-6 pt-4 pb-10">
-        <Header />
+      <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+      {/* wide screens: content fills from the fixed sidebar (w-56 + left-4 + gap) to the right edge —
+          dashboards want width, not a centered article column. Below lg the sidebar is a slide-in menu. */}
+      <div className="px-3 pt-3 pb-10 sm:px-4 lg:pl-[16.5rem] lg:pr-6 lg:pt-4">
+        <Header onMenu={() => setMenuOpen(true)} />
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/jobs" element={<JobsPage />} />

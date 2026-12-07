@@ -27,7 +27,7 @@ const INFRA = [
 
 const itemBase = 'flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors'
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose = () => {} }) {
   const { user } = useSession()
   // waiting fraud verdicts — a small poll keeps the badge honest on every page
   const [reviewCount, setReviewCount] = useState(0)
@@ -39,8 +39,12 @@ export default function Sidebar() {
   }, [])
 
   return (
-    // overflow-y-auto: on a short window the sidebar scrolls instead of the bottom card overlapping the links
-    <aside className="card card-strong fixed left-4 top-4 bottom-4 z-10 flex w-56 flex-col overflow-y-auto p-4 !rounded-2xl">
+    <>
+    {/* below lg the sidebar is a menu that slides in over the page; tapping outside closes it */}
+    {open && <div className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden" onClick={onClose} />}
+    {/* overflow-y-auto: on a short window the sidebar scrolls instead of the bottom card overlapping the links */}
+    <aside className={`card card-strong fixed left-4 top-4 bottom-4 z-40 flex w-56 flex-col overflow-y-auto p-4 !rounded-2xl
+                       transition-transform duration-200 lg:z-10 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-[120%]'}`}>
       {/* logo */}
       <div className="flex items-center gap-2.5 px-2 pb-5 pt-1">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet to-cyan shadow-lg shadow-violet/30">
@@ -107,5 +111,6 @@ export default function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   )
 }
