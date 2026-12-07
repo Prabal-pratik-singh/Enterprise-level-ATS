@@ -8,7 +8,7 @@ import CandidateDrawer from '../components/CandidateDrawer'
 /**
  * Every candidate across every job, in one ranked table — the landing spot for
  * the dashboard's KPI cards. ?f= picks a filter (chips below), ?q= comes from
- * the header search. Live via one SSE stream per job.
+ * the header search. Live via one SSE stream for all jobs.
  */
 const FILTERS = {
   all: { label: 'All', fn: () => true },
@@ -51,25 +51,26 @@ export default function AllCandidatesPage() {
       .catch((e) => setError(e.message))
   }, [])
 
-  // one SSE stream per job keeps the merged table live too
+  // ONE SSE stream for every job keeps the merged table live. A stream per job (12 jobs) used up the
+  // browser's 6 connections to this site, so the table's own data requests never got through.
   useEffect(() => {
     if (jobs.length === 0) return undefined
-    const closers = jobs.map((job) =>
-      openEvents(`/api/jobs/${job.id}/events`, (type, data) => {
-        if (type !== 'candidate') return
-        const row = { ...JSON.parse(data), jobId: job.id, jobTitle: job.title }
-        setRows((current) => {
-          const others = current.filter((r) => r.applicationId !== row.applicationId)
-          const next = [...others, row]
-          next.sort((a, b) => (b.finalScore ?? -1) - (a.finalScore ?? -1))
-          return next
-        })
-        setFreshIds((ids) => new Set(ids).add(row.applicationId))
-        setTimeout(() => setFreshIds((ids) => {
-          const copy = new Set(ids); copy.delete(row.applicationId); return copy
-        }), 3000)
-      }))
-    return () => closers.forEach((close) => close())
+    const titles = Object.fromEntries(jobs.map((job) => [job.id, job.title]))
+    return openEvents('/api/jobs/events', (type, data) => {
+      if (type !== 'candidate') return
+      const { jobId, candidate } = JSON.parse(data)
+      const row = { ...candidate, jobId, jobTitle: titles[jobId] }
+      setRows((current) => {
+        const others = current.filter((r) => r.applicationId !== row.applicationId)
+        const next = [...others, row]
+        next.sort((a, b) => (b.finalScore ?? -1) - (a.finalScore ?? -1))
+        return next
+      })
+      setFreshIds((ids) => new Set(ids).add(row.applicationId))
+      setTimeout(() => setFreshIds((ids) => {
+        const copy = new Set(ids); copy.delete(row.applicationId); return copy
+      }), 3000)
+    })
   }, [jobs])
 
   // patch: extra fields a fraud review changes (CLEAR → penalty 0, final = match), then re-rank

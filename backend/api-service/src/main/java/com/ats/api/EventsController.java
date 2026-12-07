@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-/** GET /api/jobs/{id}/events — the browser's EventSource endpoint. */
+/** Live candidate updates: GET /api/jobs/{id}/events for one job, GET /api/jobs/events for all jobs. */
 @RestController
 @RequestMapping("/api/jobs")
 public class EventsController {
@@ -23,5 +23,11 @@ public class EventsController {
     @GetMapping(value = "/{jobId}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter events(@PathVariable UUID jobId) {
         return hub.register(jobId);
+    }
+
+    /** One stream for every job — each event is {jobId, candidate}. */
+    @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter allJobsEvents() {
+        return hub.registerAllJobs();
     }
 }
