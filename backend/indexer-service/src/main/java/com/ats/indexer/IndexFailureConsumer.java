@@ -17,9 +17,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Bookkeeper for events the indexer gave up on (OpenSearch down past the retries).
- * Records an INDEX_FAILED audit row. The index is only a COPY: the real recovery is a
- * rebuild — reset the indexer group's offsets and it re-reads everything from Postgres.
- * Never throws — no dlq-of-dlq loops.
+ * Records an INDEX_FAILED audit row; IndexRepair re-indexes those applications from Postgres
+ * once OpenSearch answers again. (Resetting the indexer group's offsets only replays what
+ * Kafka still keeps — 30 days.) Never throws — no dlq-of-dlq loops.
  */
 @Component
 public class IndexFailureConsumer {
