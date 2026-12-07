@@ -375,6 +375,9 @@ services:
       retries: 12
       start_period: 40s
     mem_limit: 2g
+    # without it, search stayed down for weeks after a reboot and the indexer gave up on every change;
+    # `docker compose stop opensearch` still frees its 2 GB until the next `up`
+    restart: unless-stopped
 
   # one-shot, like minio-init: install the candidates index template + create the index
   opensearch-init:
