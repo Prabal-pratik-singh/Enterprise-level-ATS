@@ -1,6 +1,9 @@
 package com.ats.indexer;
 
+import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.ats.domain.ApplicationEvent;
@@ -19,7 +22,8 @@ import org.springframework.stereotype.Component;
  * applications again, and a Kafka replay only reaches back as far as the topics' 30-day retention.
  * Every 5 minutes this job re-reads each such application from Postgres (the truth), writes it into the
  * index and records INDEX_REPAIRED. While OpenSearch is still down it records nothing, so the next run
- * simply tries again.
+ * simply tries again. A document OpenSearch answers "no" to is left for the next run without holding
+ * back the others.
  */
 @Component
 public class IndexRepair {
@@ -59,24 +63,80 @@ public class IndexRepair {
         int repaired = 0;
         for (int from = 0; from < failed.size(); from += CHUNK) {
             List<UUID> chunk = failed.subList(from, Math.min(from + CHUNK, failed.size()));
+            // dated BEFORE Postgres is read: an INDEX_FAILED written after this moment may be about a change
+            // this read missed, so it must stay newer than the mark and get its own repair
+            List<ApplicationEvent> marks = chunk.stream()
+                    .map(id -> new ApplicationEvent(id, "INDEX_REPAIRED", "{}"))
+                    .toList();
+            Set<UUID> refused;
             try {
-                List<ObjectNode> docs = documents.load(chunk);   // fresh from Postgres
-                if (!docs.isEmpty()) {
-                    search.bulkIndex(docs);   // throws when OpenSearch is down or any document failed
-                }
-            } catch (RuntimeException e) {
+                refused = index(documents.load(chunk));   // fresh from Postgres
+            } catch (RuntimeException e) {   // OpenSearch (or Postgres) did not answer: the rest would fail too
                 log.warn("index repair paused until the next run, {} application(s) still to do: {}",
                         failed.size() - repaired, e.getMessage());
                 return repaired;
             }
-            auditTrail.saveAll(chunk.stream()
-                    .map(id -> new ApplicationEvent(id, "INDEX_REPAIRED", "{}"))
-                    .toList());
-            repaired += chunk.size();
+            List<ApplicationEvent> done = marks.stream()
+                    .filter(mark -> !refused.contains(mark.getApplicationId()))
+                    .toList();
+            auditTrail.saveAll(done);
+            repaired += done.size();
         }
         if (repaired > 0) {
             log.info("re-indexed {} application(s) that had failed to index earlier", repaired);
         }
         return repaired;
+    }
+
+    /**
+     * Writes the documents in one bulk request and returns the applications OpenSearch refused; throws when
+     * OpenSearch does not answer at all. Only when the bulk request reports a refused document does it go
+     * one by one, to find out which — so every other document still counts as repaired.
+     */
+    private Set<UUID> index(List<ObjectNode> docs) {
+        if (docs.isEmpty()) {
+            return Set.of();
+        }
+        try {
+            search.bulkIndex(docs);
+            return Set.of();
+        } catch (RuntimeException e) {
+            if (noAnswer(e)) {
+                throw e;
+            }
+        }
+        Set<UUID> refused = new HashSet<>();
+        String firstReason = null;
+        for (ObjectNode doc : docs) {
+            try {
+                search.bulkIndex(List.of(doc));
+            } catch (RuntimeException e) {
+                if (noAnswer(e)) {
+                    throw e;
+                }
+                refused.add(UUID.fromString(doc.path("application_id").asText()));
+                if (firstReason == null) {
+                    firstReason = e.getMessage();
+                }
+            }
+        }
+        if (!refused.isEmpty()) {
+            log.warn("index repair: OpenSearch refused {} application(s), they stay queued for the next run: {}",
+                    refused.size(), firstReason);
+        }
+        return refused;
+    }
+
+    /**
+     * No answer at all (could not connect, timed out): OpenSearchClient keeps the network error as the cause.
+     * An answer that says no (an HTTP error, a refused document) has no cause.
+     */
+    static boolean noAnswer(Throwable e) {
+        for (Throwable t = e.getCause(); t != null; t = t.getCause()) {
+            if (t instanceof IOException) {
+                return true;
+            }
+        }
+        return false;
     }
 }

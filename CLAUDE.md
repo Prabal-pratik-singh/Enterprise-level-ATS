@@ -75,7 +75,8 @@ test inside the Maven container. `MSYS_NO_PATHCONV=1` stops Git Bash from rewrit
   Kafka keeps events only **30 days** (`KAFKA_LOG_RETENTION_HOURS: 720`), so a replay reaches no further.
 - **Outage gaps repair themselves from Postgres:** every 5 minutes the indexer re-indexes applications with an
   `INDEX_FAILED` row (`IndexRepair` → `INDEX_REPAIRED`) and the embedder re-embeds `EMBED_FAILED` ones that
-  still have no vector (`EmbedRepair`). A dependency that is down only delays them.
+  still have no vector (`EmbedRepair`). A dependency that is down only delays them; one record it
+  refuses (a bad document, a text Ollama rejects) is skipped until the next run, never blocking the rest.
 - **Live streams (SSE):** a browser opens at most 6 connections to one site, and each open stream holds
   one. A page must never open a stream per job — the All candidates page uses `/api/jobs/events`
   (every job, one stream).
