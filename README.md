@@ -66,6 +66,8 @@ stage, each with its own Docker image:
 | `fraud-service` (Phase 6) | Trust Service — fraud heuristics, flags never auto-reject |
 | `embedder-service` (Phase 7) | Embeddings — semantic vectors |
 | `indexer-service` (Phase 7) | Search Service — OpenSearch read model (CQRS) |
+| `classifier-service` (Part 2, C3) | Roles a candidate fits — top 5 of 12 role types |
+| `feedback-service` (Part 2, C4) | Resume feedback — one report per resume version |
 
 Services never call each other synchronously — every hop is a Kafka event, which
 is what makes `docker compose up -d --scale parser=8` a one-liner. The one

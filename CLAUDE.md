@@ -72,6 +72,13 @@ test inside the Maven container. `MSYS_NO_PATHCONV=1` stops Git Bash from rewrit
 - **Re-run a consumer over history** (e.g. after a scoring change): stop it, delete its rows from
   `processed_events` (consumer name, e.g. `matcher`), `kafka-consumer-groups.sh --reset-offsets
   --to-earliest --group <group> --topic <topic> --execute`, start it. Never hand-edit scores.
+  Kafka keeps events only **30 days** (`KAFKA_LOG_RETENTION_HOURS: 720`), so a replay reaches no further.
+- **Outage gaps repair themselves from Postgres:** every 5 minutes the indexer re-indexes applications with an
+  `INDEX_FAILED` row (`IndexRepair` → `INDEX_REPAIRED`) and the embedder re-embeds `EMBED_FAILED` ones that
+  still have no vector (`EmbedRepair`). A dependency that is down only delays them.
+- **Live streams (SSE):** a browser opens at most 6 connections to one site, and each open stream holds
+  one. A page must never open a stream per job — the All candidates page uses `/api/jobs/events`
+  (every job, one stream).
 - **Statuses:** pipeline steps move an application with `Application.advanceTo`, which never overwrites a
   person's decision (SHORTLISTED / REJECTED); `transitionTo` is for people (recruiter decisions, fraud
   verdicts). A re-run therefore keeps decisions and logs `status_kept`.

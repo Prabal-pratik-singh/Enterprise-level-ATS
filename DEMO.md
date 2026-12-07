@@ -15,14 +15,15 @@ Before you start:
 ## 1. Fresh start
 
 ```bash
-docker compose --profile search up -d     # ~15 long-running containers (+3 one-shot setup jobs)
+docker compose --profile search up -d     # 18 long-running containers (+3 one-shot setup jobs)
 ```
 Open:
 - Dashboard — http://localhost:5174
 - Kafka UI — http://localhost:8085
 - Live Flow — http://localhost:5174/flow
 
-**Say:** "Eight independent Spring Boot services (api, parser, extractor, matcher, fraud, dedup, embedder, indexer). They never call each other — every hop is a Kafka
+**Say:** "Ten independent Spring Boot services (api, parser, extractor, matcher, fraud, dedup, embedder, indexer,
+and for the candidate side classifier and feedback). They never call each other — every hop is a Kafka
 event, written through a transactional outbox, so a crash can't lose one."
 
 ## 2. Seed 10,000 resumes
