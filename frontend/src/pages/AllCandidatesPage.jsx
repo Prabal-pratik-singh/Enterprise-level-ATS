@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { openEvents } from '../sse'
@@ -37,10 +37,12 @@ export default function AllCandidatesPage() {
   const [jobs, setJobs] = useState([])
   const [freshIds, setFreshIds] = useState(new Set())
   const [error, setError] = useState(null)
+  const titles = useRef({})   // job id → title, for rows that arrive over the stream
 
   useEffect(() => {
     api.jobs()
       .then(async (jobList) => {
+        titles.current = Object.fromEntries(jobList.map((job) => [job.id, job.title]))
         setJobs(jobList)
         const pages = await Promise.all(
           jobList.map((job) => api.allCandidates(job.id)
@@ -55,11 +57,21 @@ export default function AllCandidatesPage() {
   // browser's 6 connections to this site, so the table's own data requests never got through.
   useEffect(() => {
     if (jobs.length === 0) return undefined
-    const titles = Object.fromEntries(jobs.map((job) => [job.id, job.title]))
+    // a job created after this page opened: fetch the job list once more for its title
+    const lookUpTitle = (jobId) => {
+      titles.current[jobId] = undefined   // asked for already, so a burst of its events asks only once
+      api.jobs()
+        .then((jobList) => {
+          for (const job of jobList) titles.current[job.id] = job.title
+          setRows((current) => current.map((r) => (r.jobId === jobId ? { ...r, jobTitle: titles.current[jobId] } : r)))
+        })
+        .catch(() => {})
+    }
     return openEvents('/api/jobs/events', (type, data) => {
       if (type !== 'candidate') return
       const { jobId, candidate } = JSON.parse(data)
-      const row = { ...candidate, jobId, jobTitle: titles[jobId] }
+      if (!(jobId in titles.current)) lookUpTitle(jobId)
+      const row = { ...candidate, jobId, jobTitle: titles.current[jobId] }
       setRows((current) => {
         const others = current.filter((r) => r.applicationId !== row.applicationId)
         const next = [...others, row]
