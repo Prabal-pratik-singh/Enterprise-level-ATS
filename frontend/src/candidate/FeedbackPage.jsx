@@ -10,16 +10,19 @@ import { api } from '../api'
  */
 export default function FeedbackPage() {
   const [feedback, setFeedback] = useState(undefined)   // undefined = loading, null = could not load
-  const [latestVersion, setLatestVersion] = useState(null)
+  const [latest, setLatest] = useState(null)            // the newest resume version: { version, status }
 
   const load = useCallback(() => Promise.all([
     api.myFeedback().then(setFeedback).catch(() => setFeedback(null)),
-    api.myProfile().then((view) => setLatestVersion(view?.latestResume?.version ?? null)).catch(() => {}),
+    api.myProfile().then((view) => setLatest(view?.latestResume ?? null)).catch(() => {}),
   ]), [])
   useEffect(() => { load() }, [load])
 
   const report = feedback?.available ? feedback.report : null
-  const preparing = latestVersion != null && (!report || report.resumeVersion < latestVersion)
+  const latestVersion = latest?.version ?? null
+  // a version that could not be read never gets a report — there is nothing to wait for
+  const unreadable = latest?.status?.endsWith('FAILED') ?? false
+  const preparing = latestVersion != null && !unreadable && (!report || report.resumeVersion < latestVersion)
   useEffect(() => {
     if (!preparing) return undefined
     let tries = 0
@@ -39,6 +42,10 @@ export default function FeedbackPage() {
             ? <>From resume version {report.resumeVersion}, {new Date(feedback.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</>
             : 'Specific feedback on your resume, from real numbers.'}
           {preparing && report && <> Preparing feedback for version {latestVersion}…</>}
+          {unreadable && (
+            <> Resume version {latestVersion} could not be read, so it has no feedback —{' '}
+              <Link to="/candidate/resume" className="text-cyan hover:underline">try that file again on My Resume</Link>.</>
+          )}
         </p>
       </div>
 
