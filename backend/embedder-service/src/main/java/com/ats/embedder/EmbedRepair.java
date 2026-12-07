@@ -1,5 +1,6 @@
 package com.ats.embedder;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,7 +21,8 @@ import org.springframework.stereotype.Component;
  * role fits used skills only. Every 5 minutes this job embeds up to BATCH of them from Postgres and records
  * the result exactly like a normal run (vector + EMBEDDED audit row + resume.embedded), so the indexer and
  * the classifier catch up by themselves. The vector itself is the "done" mark. While Ollama is still down
- * the run stops at the first failure and the next run tries again.
+ * the run stops at the first failure and the next run tries again; an application Ollama answers "no" to
+ * is skipped until the next run, so it never holds back the others.
  */
 @Component
 public class EmbedRepair {
@@ -74,14 +76,31 @@ public class EmbedRepair {
                     repaired++;
                 }
             } catch (Exception e) {
-                log.warn("embedding repair paused until the next run, {} application(s) still to do: {}",
-                        missing.size() - repaired, e.getMessage());
-                break;
+                if (noAnswer(e)) {   // Ollama (or Postgres) is down: every other application would fail the same way
+                    log.warn("embedding repair paused until the next run, {} application(s) still to do: {}",
+                            missing.size() - repaired, e.getMessage());
+                    break;
+                }
+                // only this application is the problem: the ones behind it must not wait for it
+                log.warn("embedding repair skipped application {} until the next run: {}", applicationId, e.getMessage());
             }
         }
         if (repaired > 0) {
             log.info("embedded {} application(s) whose embedding had failed earlier", repaired);
         }
         return repaired;
+    }
+
+    /**
+     * No answer at all (could not connect, timed out): EmbeddingClient keeps the network error as the cause.
+     * An answer that says no (an HTTP error, a vector of the wrong size) has no cause.
+     */
+    static boolean noAnswer(Throwable e) {
+        for (Throwable t = e.getCause(); t != null; t = t.getCause()) {
+            if (t instanceof IOException) {
+                return true;
+            }
+        }
+        return false;
     }
 }

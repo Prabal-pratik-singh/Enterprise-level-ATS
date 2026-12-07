@@ -1,5 +1,6 @@
 package com.ats.embedder;
 
+import java.net.ConnectException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -55,8 +56,11 @@ class EmbedRepairTest {
     }
 
     private CandidateProfile profileOf(UUID applicationId) {
-        CandidateProfile profile = new CandidateProfile(applicationId, UUID.randomUUID(),
-                "{\"skills\": [\"java\", \"kafka\"]}", 0.6);
+        return profileOf(applicationId, "{\"skills\": [\"java\", \"kafka\"]}");
+    }
+
+    private CandidateProfile profileOf(UUID applicationId, String profileJson) {
+        CandidateProfile profile = new CandidateProfile(applicationId, UUID.randomUUID(), profileJson, 0.6);
         when(profiles.findByApplicationId(applicationId)).thenReturn(Optional.of(profile));
         return profile;
     }
@@ -81,12 +85,28 @@ class EmbedRepairTest {
         missingVectors(sanjay, sneha);
         profileOf(sanjay);
         profileOf(sneha);
-        when(embeddings.embedDocument(anyString())).thenThrow(new IllegalStateException("embedding call failed"));
+        when(embeddings.embedDocument(anyString())).thenThrow(new IllegalStateException(   // what the client throws
+                "embedding call failed: http://ollama:11434", new ConnectException("Connection refused")));
 
         assertThat(repair.repair()).isZero();
 
         verify(embeddings, times(1)).embedDocument(anyString());   // no point asking again for the next one
         verifyNoInteractions(recorder);
+    }
+
+    @Test
+    void anApplicationOllamaRefusesDoesNotHoldBackTheOthers() {
+        missingVectors(sanjay, sneha);   // sanjay applied first, so he is first in line
+        profileOf(sanjay, "{\"skills\": [\"java\"]}");
+        CandidateProfile snehas = profileOf(sneha, "{\"skills\": [\"python\"]}");
+        when(embeddings.embedDocument(contains("java")))   // Ollama answered, but said no to this one text
+                .thenThrow(new IllegalStateException("embedding failed: HTTP 500 — input too long"));
+        when(embeddings.embedDocument(contains("python"))).thenReturn(new float[768]);
+        when(recorder.recordRepair(eq(snehas), eq(backendJob), any(float[].class), anyInt())).thenReturn(true);
+
+        assertThat(repair.repair()).isEqualTo(1);
+
+        verify(recorder).recordRepair(eq(snehas), eq(backendJob), any(float[].class), anyInt());
     }
 
     @Test
