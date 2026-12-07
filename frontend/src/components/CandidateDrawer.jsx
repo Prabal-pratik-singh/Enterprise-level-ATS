@@ -70,17 +70,17 @@ export default function CandidateDrawer({ applicationId, onClose, onDecision }) 
     <div className="fixed inset-0 z-30" onClick={onClose}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <aside onClick={(e) => e.stopPropagation()}
-             className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto border-l border-white/10 bg-panel/90 p-6 shadow-2xl backdrop-blur-2xl">
+             className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto border-l border-white/10 bg-panel/90 p-4 shadow-2xl sm:p-6 backdrop-blur-2xl">
         {error && <p className="text-rose-400">{error}</p>}
         {!report && !error && <p className="text-dim">Loading report…</p>}
         {report && (
           <div className="space-y-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={summary?.name || '?'} size={48} />
                 <div>
                   <h2 className="text-xl font-semibold">{summary?.name}</h2>
-                  <p className="text-sm text-dim">{summary?.email}</p>
+                  <p className="break-all text-sm text-dim">{summary?.email}</p>
                   <div className="mt-1"><StatusChip status={summary?.status} /></div>
                 </div>
               </div>

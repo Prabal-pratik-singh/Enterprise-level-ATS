@@ -19,17 +19,17 @@ export default function CandidateTable({ rows, freshIds = new Set(), onSelect, s
   const hidden = rows.length - shown.length
 
   return (
-    <div className="card overflow-hidden !rounded-2xl">
+    <div className="card overflow-x-auto !rounded-2xl">   {/* phones: fewer columns; anything wider still scrolls */}
       <table className="w-full text-sm">
         <thead className="text-left text-[11px] uppercase tracking-wider text-dim">
           <tr className="border-b border-white/10 bg-white/5">
-            <th className="w-10 px-4 py-3 font-medium">#</th>
-            <th className="px-4 py-3 font-medium">Candidate</th>
-            {showJob && <th className="w-44 px-4 py-3 font-medium">Job</th>}
-            <th className="w-20 px-4 py-3 font-medium">Score</th>
-            <th className="w-44 px-4 py-3 font-medium">Breakdown</th>
-            <th className="w-28 px-4 py-3 font-medium">Experience</th>
-            <th className="w-32 px-4 py-3 font-medium">Status</th>
+            <th className="hidden w-10 px-4 py-3 font-medium sm:table-cell">#</th>
+            <th className="px-3 py-3 font-medium sm:px-4">Candidate</th>
+            {showJob && <th className="hidden w-44 px-4 py-3 font-medium lg:table-cell">Job</th>}
+            <th className="w-16 px-3 py-3 font-medium sm:w-20 sm:px-4">Score</th>
+            <th className="hidden w-44 px-4 py-3 font-medium md:table-cell">Breakdown</th>
+            <th className="hidden w-28 px-4 py-3 font-medium md:table-cell">Experience</th>
+            <th className="w-28 px-3 py-3 font-medium sm:w-32 sm:px-4">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -38,11 +38,11 @@ export default function CandidateTable({ rows, freshIds = new Set(), onSelect, s
                 onClick={() => onSelect(row.applicationId)}
                 className={`cursor-pointer border-t border-white/5 transition hover:bg-white/5
                             ${freshIds.has(row.applicationId) ? 'bg-marigold/10' : ''}`}>
-              <td className="px-4 py-3 tabular-nums text-dim">{index + 1}</td>
-              <td className="px-4 py-3">
+              <td className="hidden px-4 py-3 tabular-nums text-dim sm:table-cell">{index + 1}</td>
+              <td className="px-3 py-3 sm:px-4">
                 <div className="flex items-center gap-3">
-                  <Avatar name={row.name} size={32} />
-                  <div className="leading-tight">
+                  <span className="hidden sm:block"><Avatar name={row.name} size={32} /></span>
+                  <div className="min-w-0 leading-tight">
                     <div className="flex items-center gap-1.5 font-medium">
                       {row.name}
                       {flagsOf(row).length > 0 && (
@@ -53,16 +53,17 @@ export default function CandidateTable({ rows, freshIds = new Set(), onSelect, s
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-dim">{row.email}</div>
+                    <div className="break-all text-xs text-dim">{row.email}</div>
+                    {showJob && <div className="mt-0.5 text-xs text-dim/70 lg:hidden">{row.jobTitle}</div>}
                   </div>
                 </div>
               </td>
               {showJob && (
-                <td className="px-4 py-3">
+                <td className="hidden px-4 py-3 lg:table-cell">
                   <span className="line-clamp-2 text-xs text-dim">{row.jobTitle}</span>
                 </td>
               )}
-              <td className="px-4 py-3">
+              <td className="px-3 py-3 sm:px-4">
                 <span className={`text-lg font-semibold tabular-nums ${row.knockedOut ? 'text-rose-400' : 'text-marigold'}`}>
                   {row.finalScore != null ? Math.round(row.finalScore) : '—'}
                 </span>
@@ -79,12 +80,12 @@ export default function CandidateTable({ rows, freshIds = new Set(), onSelect, s
                   </span>
                 )}
               </td>
-              <td className="px-4 py-3"><ScoreBars components={row.components} compact /></td>
-              <td className="px-4 py-3 text-ink/80">
+              <td className="hidden px-4 py-3 md:table-cell"><ScoreBars components={row.components} compact /></td>
+              <td className="hidden px-4 py-3 text-ink/80 md:table-cell">
                 {row.totalExperienceMonths != null ? `${row.totalExperienceMonths} mo` : '—'}
                 {row.seniority && <span className="block text-xs text-dim">{row.seniority}</span>}
               </td>
-              <td className="px-4 py-3"><StatusChip status={row.status} /></td>
+              <td className="px-3 py-3 sm:px-4"><StatusChip status={row.status} /></td>
             </tr>
           ))}
           {rows.length === 0 && (
@@ -97,7 +98,7 @@ export default function CandidateTable({ rows, freshIds = new Set(), onSelect, s
         </tbody>
       </table>
       {hidden > 0 && (
-        <div className="flex items-center justify-center gap-3 border-t border-white/5 px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-center gap-3 border-t border-white/5 px-4 py-3 text-sm">
           <span className="text-dim">Showing {shown.length} of {rows.length}</span>
           <button onClick={() => setLimit((n) => n + STEP)}
                   className="rounded-lg bg-white/5 px-3 py-1 text-ink ring-1 ring-white/10 hover:bg-white/10">

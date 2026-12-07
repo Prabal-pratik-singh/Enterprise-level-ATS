@@ -55,8 +55,8 @@ function TopBar({ candidate }) {
           <div className="text-[10px] uppercase tracking-widest text-dim">candidate portal</div>
         </div>
       </Link>
-      {candidate && (   // phones: the links get a row of their own under the logo
-        <nav className="order-last flex w-full items-center gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto">
+      {candidate && (   // phones: the links get rows of their own under the logo, wrapping instead of hiding off-screen
+        <nav className="order-last flex w-full flex-wrap items-center gap-1 text-sm sm:order-none sm:w-auto sm:flex-nowrap">
           {[['/candidate', 'Dashboard'], ['/candidate/jobs', 'Jobs'], ['/candidate/applications', 'Applications'],
             ['/candidate/feedback', 'Feedback'],
             ['/candidate/resume', <><span className="sm:hidden">Resume</span><span className="hidden sm:inline">My Resume</span></>],

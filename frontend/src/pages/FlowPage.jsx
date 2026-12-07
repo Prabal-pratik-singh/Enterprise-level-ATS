@@ -270,7 +270,8 @@ export default function FlowPage() {
 
       {/* the river: stages left to right, queues between them */}
       {/* edges stretch (flex-1) so the river fits the card; on a narrow screen it scrolls instead */}
-      <div className="card overflow-x-auto p-6">
+      <div className="card overflow-x-auto p-3 sm:p-6">
+        <p className="mb-2 text-[11px] text-dim/70 md:hidden">Swipe sideways to follow the whole pipeline →</p>
         <div className="flex min-w-[52rem] items-stretch gap-3">
           {STAGES.map((stage, i) => (
             <div key={stage.key} className={`flex items-stretch gap-3 ${i < EDGES.length ? 'flex-1' : ''}`}>
